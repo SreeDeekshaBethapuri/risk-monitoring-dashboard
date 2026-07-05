@@ -1,0 +1,2205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Clinical Risk Monitoring</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f4f8;--surface:#ffffff;--surface2:#f8fafc;--border:#e2e8f0;--border2:#dbe4ee;
+  --text:#0f172a;--text2:#475569;--text3:#94a3b8;
+  --blue:#2563eb;--blue-light:#eff4ff;--blue-mid:#bfdbfe;
+  --critical:#E24B4A;--high:#EF9F27;--mild:#FAC775;--low:#97C459;--stable:#1D9E75;
+  --critical-bg:rgba(226,75,74,.06);--high-bg:rgba(239,159,39,.06);
+  --shadow:0 2px 12px rgba(15,23,42,.07);--shadow-lg:0 12px 36px rgba(15,23,42,.13);
+  --radius:16px;--radius-sm:10px;--radius-xs:8px;
+  --font:'DM Sans',ui-sans-serif,system-ui,sans-serif;--mono:'DM Mono',monospace;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+
+/* ── PAGE SHELLS ── */
+.page-shell{min-height:100vh;padding:20px 24px 36px;max-width:1700px;margin:0 auto}
+#page-landing{display:block}
+#page-detail{display:none}
+#page-compare{display:none}
+
+/* ── CONTROL BAR ── */
+.control-bar{background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow);padding:7px 10px;display:flex;align-items:center;gap:6px;margin-bottom:14px;flex-wrap:wrap;position:relative;z-index:200}
+.cb-section{display:flex;align-items:center;gap:6px;padding:0 5px;flex:0 0 auto;position:relative}
+.cb-divider{width:1px;height:26px;background:var(--border);flex:0 0 auto;margin:0 2px}
+.cb-label{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.cb-drop{position:relative;flex-shrink:0}
+.cb-drop-btn{display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:12px;border:1px solid var(--border);background:var(--surface);cursor:pointer;transition:all .15s;white-space:nowrap;font-family:var(--font)}
+.cb-drop-btn:hover{background:var(--surface2)}.cb-drop-btn.open{background:var(--blue-light);border-color:var(--blue)}
+.cb-drop-value{font-size:13px;font-weight:600;color:var(--text)}.cb-drop-sub{font-size:10px;color:var(--text3);margin-top:1px}
+.cb-chev{width:8px;height:8px;border-right:2px solid var(--text3);border-bottom:2px solid var(--text3);transform:rotate(45deg);margin-top:-3px;flex-shrink:0;transition:transform .2s}
+.cb-drop-btn.open .cb-chev{transform:rotate(-135deg);margin-top:2px}
+.cb-menu{position:absolute;top:calc(100% + 8px);left:0;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-lg);padding:6px;min-width:210px;z-index:9999;display:none}
+.cb-menu.open{display:block}
+.cb-menu-item{display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:9px;cursor:pointer;font-size:13px;color:var(--text2);transition:background .1s}
+.cb-menu-item:hover{background:var(--surface2)}.cb-menu-item.selected{background:var(--blue-light);color:var(--blue);font-weight:600}
+.cb-menu-section-label{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;padding:8px 11px 4px}
+.chk-box{width:15px;height:15px;border-radius:4px;border:1.5px solid var(--border2);flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--surface)}
+.cb-menu-item.selected .chk-box{background:var(--blue);border-color:var(--blue)}.cb-menu-item.selected .chk-box::after{content:'✓';font-size:9px;color:#fff}
+.time-pills{display:flex;gap:4px;padding:6px 6px 4px;flex-wrap:wrap}
+.time-pill{padding:5px 10px;border-radius:999px;font-size:12px;font-weight:500;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;transition:all .15s;font-family:var(--font)}
+.time-pill:hover{border-color:var(--blue-mid);color:var(--blue)}.time-pill.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.date-range-row{display:flex;align-items:center;gap:6px;padding:6px 10px 10px}
+.date-inp{flex:1;border:1px solid var(--border);border-radius:7px;padding:5px 7px;font-size:11px;color:var(--text2);background:var(--surface2);font-family:var(--font)}
+.date-to{font-size:11px;color:var(--text3)}
+.cb-cal-icon{width:30px;height:30px;border-radius:9px;background:var(--surface2);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.cb-cal-btn{border:none;background:transparent;padding:0;cursor:pointer;border-radius:9px}
+.cb-cal-btn:hover .cb-cal-icon,.cb-cal-btn.open .cb-cal-icon{background:var(--blue-light);box-shadow:inset 0 0 0 1px var(--blue-mid)}
+.cal-menu{left:auto;right:0}
+.cb-sort,.metric-sort{font-size:12px;font-weight:600;color:var(--text2);border:none;background:transparent;cursor:pointer;padding:7px 10px;border-radius:10px;outline:none;font-family:var(--font)}
+.cb-sort:hover,.metric-sort:hover{background:var(--surface2)}
+
+/* ── TOPBAR ── */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.topbar-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1}
+.topbar-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.topbar-title{font-size:15px;font-weight:700;color:var(--text)}
+.patient-count-badge{font-size:11px;font-weight:600;color:var(--text2);background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:2px 9px}
+.filter-group{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.filter-label{font-size:11px;color:var(--text3)}
+.pill{padding:4px 11px;border-radius:999px;font-size:11px;border:1px solid var(--border2);cursor:pointer;background:var(--surface);color:var(--text2);font-family:var(--font);transition:all .15s}
+.pill:hover{background:var(--surface2)}.pill.active{background:var(--blue-light);color:var(--text);border-color:var(--blue-mid)}
+.search-wrap{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border2);border-radius:11px;padding:7px 11px;min-width:240px}
+.search-wrap input{border:none;outline:none;background:transparent;width:100%;font-size:12px;color:var(--text);font-family:var(--font)}
+
+/* ── LEGEND ── */
+.legend-wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:10px}
+.legend-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text2)}
+.legend-item{display:inline-flex;align-items:center;gap:5px}
+.legend-color{width:8px;height:8px;border-radius:999px;display:inline-block}
+
+/* ── TABLE ── */
+.table-wrap{border:1px solid var(--border);border-radius:var(--radius);overflow:auto;background:var(--surface);box-shadow:var(--shadow)}
+table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;min-width:1420px}
+thead th{font-size:11px;font-weight:600;color:var(--text2);padding:10px 9px;text-align:center;border-bottom:1px solid var(--border);background:var(--surface2)}
+thead tr.group-head th{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:9px 9px;border-bottom:1px solid #eef2f7}
+thead th:first-child{text-align:left}
+.group-band{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:11px 9px!important;border-bottom:1px solid #dfe7f0!important}
+.band-cardio{background:#eef4ff!important;color:#2254c5;border-left:1px solid #dbe6fb;border-right:1px solid #dbe6fb}
+.band-resp{background:#eef8fc!important;color:#0369a1;border-right:1px solid #d6edf8}
+.band-activity{background:#eef8f1!important;color:#15803d;border-right:1px solid #d8efdf}
+.band-symptoms{background:#fff6ec!important;color:#c2410c;border-right:1px solid #fde7ce}
+tbody tr{border-bottom:1px solid #edf2f7;transition:background .1s}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:#f8fbff}
+tbody tr.row-critical{background:rgba(226,75,74,.04)}
+tbody tr.row-critical:hover{background:rgba(226,75,74,.07)}
+td{padding:12px 9px;text-align:center;font-size:13px;vertical-align:middle}
+td:first-child{text-align:left}
+
+/* ── PATIENT CELL ── */
+.patient-cell{position:relative;padding-left:26px!important}
+.row-risk-strip{position:absolute;left:8px;top:8px;bottom:8px;width:5px;border-radius:6px}
+.patient-name{font-size:13px;font-weight:700;color:var(--text)}
+.patient-id{font-size:10px;color:var(--text3);margin-top:1px;font-family:var(--mono)}
+.patient-freshness{font-size:10px;color:var(--text3);margin-top:3px;display:flex;align-items:center;gap:3px}
+.freshness-dot{width:5px;height:5px;border-radius:50%;background:var(--stable);display:inline-block;flex-shrink:0}
+.freshness-dot.stale{background:var(--high)}.freshness-dot.old{background:var(--critical)}
+
+/* ── RISK CELL ── */
+.risk-bar{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.risk-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.risk-label-text{font-size:11px;color:var(--text2);text-transform:capitalize}
+.risk-score-badge{font-size:12px;font-weight:700;color:var(--text);margin-left:1px;font-family:var(--mono)}
+.risk-trend{font-size:10px;color:var(--text3);margin-left:1px}
+.risk-cell-wrap{position:relative;display:inline-block}
+
+/* ── METRIC CELL ── */
+.cell-wrap{position:relative;display:flex;justify-content:flex-start;align-items:center;gap:7px;padding-left:6px}
+.risk-symbol{font-size:18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:flex-start;width:22px;line-height:1}
+.metric-stack{display:flex;flex-direction:column;gap:1px}
+.metric-value{font-size:13px;font-weight:700;color:var(--text);font-family:var(--mono)}
+.metric-meta{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.03em}
+.metric-cell{text-align:left;padding-left:5px}
+
+/* domain borders */
+.metric-cell.domain-cardio-start,thead th.domain-cardio-start,thead th.group-band.domain-cardio-start{border-left:2px solid #bfd6fb}
+.metric-cell.domain-resp-start,thead th.domain-resp-start,thead th.group-band.domain-resp-start{border-left:2px solid #b8ecf7}
+.metric-cell.domain-activity-start,thead th.domain-activity-start,thead th.group-band.domain-activity-start{border-left:2px solid #bbefcb}
+.metric-cell.domain-symptoms-start,thead th.domain-symptoms-start,thead th.group-band.domain-symptoms-start{border-left:2px solid #f8d4ab}
+.metric-cell.domain-symptoms-end,thead th.domain-symptoms-end,thead th.group-band.domain-symptoms-end{border-right:2px solid #f8d4ab}
+.metric-cell.domain-action-start,thead th.domain-action-start{border-left:2px solid var(--border)}
+
+/* activity bars */
+.activity-stack{display:flex;flex-direction:column;gap:4px;min-width:110px;max-width:110px}
+.activity-top{display:flex;align-items:baseline;gap:6px}
+.baseline-bar{height:3px;width:100%;background:var(--border);border-radius:999px;overflow:hidden}
+.baseline-fill{height:100%;border-radius:999px;transition:width .3s}
+.baseline-sub{font-size:9px;color:var(--text2)}
+
+/* ── POPUP / TOOLTIP ── */
+.tooltip{
+  position:fixed;z-index:99999;
+  background:var(--surface);color:var(--text);
+  border:1px solid var(--border);border-radius:14px;
+  padding:14px 16px;width:310px;
+  font-size:12px;text-align:left;
+  pointer-events:auto;
+  opacity:0;visibility:hidden;
+  box-shadow:var(--shadow-lg);
+  transition:opacity .18s ease,visibility .18s ease;
+}
+.tooltip.visible{opacity:1;visibility:visible}
+.tooltip-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.tooltip-metric-label{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.05em}
+.tooltip-time-label{font-size:10px;color:var(--text3)}
+.tooltip-nav{display:flex;align-items:center;gap:4px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.tooltip-nav-btn{flex:1;padding:5px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);cursor:pointer;font-size:11px;font-weight:600;color:var(--text2);font-family:var(--font);transition:all .15s;text-align:center}
+.tooltip-nav-btn:hover{background:var(--blue-light);color:var(--blue);border-color:var(--blue-mid)}
+.tooltip-nav-btn:disabled{opacity:.35;cursor:not-allowed}
+.tooltip-close{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:5px;border:none;background:var(--surface2);cursor:pointer;font-size:13px;color:var(--text3);display:flex;align-items:center;justify-content:center;transition:all .15s;font-family:var(--font)}
+.tooltip-close:hover{background:var(--border);color:var(--text)}
+.tooltip-stats-row{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+.tooltip-stat{display:flex;flex-direction:column;gap:1px}
+.tooltip-stat-label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em}
+.tooltip-stat-value{font-size:13px;font-weight:700;color:var(--text);font-family:var(--mono)}
+.tooltip-delta-row{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:11px;font-weight:700}
+.tooltip-relation{font-size:10px;color:var(--text3);margin-top:2px}
+.tooltip-legend{display:flex;flex-direction:column;gap:4px;margin-top:10px;padding-top:8px;border-top:1px solid var(--border)}
+.tooltip-legend-item{display:flex;align-items:center;gap:7px;font-size:10px;color:var(--text2)}
+.legend-line-normal{width:20px;height:6px;border-radius:2px;background:rgba(37,99,235,.12);border:1px solid rgba(37,99,235,.3);flex-shrink:0}
+.legend-line-lastvisit{width:20px;height:0;border-top:2px dashed #94a3b8;flex-shrink:0}
+.legend-line-trend{width:20px;height:2px;border-radius:2px;background:#0f172a;flex-shrink:0}
+
+/* symptom buckets */
+.symptom-cell{padding-right:10px}
+.symptom-buckets{display:flex;align-items:center;gap:8px}
+.symptom-bucket{position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;font-size:11px;font-weight:800;border:1px solid transparent;color:var(--text);background:var(--surface);cursor:default}
+.symptom-bucket.severe{background:#fff1f2;border-color:#fecdd3;color:#be123c}
+.symptom-bucket.moderate{background:#fff7ed;border-color:#fed7aa;color:#c2410c}
+.symptom-bucket.mild{background:#f0fdf4;border-color:#bbf7d0;color:#15803d}
+.symptom-bucket .bucket-label{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:6px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;line-height:1;opacity:.8}
+.symptom-bucket .bucket-count{font-size:12px;font-weight:800;line-height:1;margin-top:5px}
+.bucket-tooltip{position:absolute;z-index:9999;bottom:calc(100% + 10px);left:50%;transform:translate(-50%,0);background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:11px 13px;min-width:200px;max-width:260px;font-size:12px;text-align:left;pointer-events:none;opacity:0;box-shadow:var(--shadow-lg);transition:opacity .15s ease}
+.symptom-bucket:hover .bucket-tooltip{opacity:1}
+.bucket-tooltip.severe{border-top:3px solid var(--critical)}
+.bucket-tooltip.moderate{border-top:3px solid var(--high)}
+.bucket-tooltip.mild{border-top:3px solid var(--stable)}
+.bucket-tooltip-title{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:7px}
+.bucket-tooltip-list{display:flex;flex-direction:column;gap:5px}
+.bucket-tooltip-row{display:grid;grid-template-columns:minmax(100px,1fr) 24px;gap:10px;align-items:center}
+.bucket-tooltip-name{font-size:11px;color:var(--text);line-height:1.3}
+.bucket-tooltip-score{font-size:11px;font-weight:700;text-align:right;font-family:var(--mono)}
+.bucket-tooltip-score.severe{color:#be123c}.bucket-tooltip-score.moderate{color:#c2410c}.bucket-tooltip-score.mild{color:#15803d}
+.bucket-tooltip-empty{font-size:11px;color:var(--text3)}
+
+/* ── VIEW BUTTON ── */
+.view-btn{font-size:11px;padding:6px 11px;border-radius:10px;border:1px solid var(--border2);background:var(--surface);color:var(--text2);cursor:pointer;white-space:nowrap;font-family:var(--font);transition:all .15s}
+.view-btn:hover{background:var(--blue-light);color:var(--blue);border-color:var(--blue-mid)}
+
+/* ── TABLE FOOTER ── */
+.table-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;flex-wrap:wrap}
+.patient-total{font-size:11px;color:var(--text3)}
+
+/* ═══════════════════════════════════════════════
+   DETAIL PAGE
+═══════════════════════════════════════════════ */
+.detail-header{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.back-btn{display:flex;align-items:center;gap:6px;padding:7px 13px;border-radius:11px;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;font-size:12px;font-weight:600;font-family:var(--font);transition:all .15s}
+.back-btn:hover{background:var(--blue-light);color:var(--blue);border-color:var(--blue-mid)}
+.detail-patient-info{display:flex;align-items:center;gap:12px;flex:1;flex-wrap:wrap}
+.detail-name{font-size:18px;font-weight:700;color:var(--text)}
+.detail-id{font-size:12px;color:var(--text3);font-family:var(--mono)}
+.detail-ward{font-size:11px;padding:3px 9px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);color:var(--text2)}
+
+/* KPI row */
+.kpi-row{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;flex:1;min-width:140px;box-shadow:var(--shadow)}
+.kpi-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.kpi-value{font-size:28px;font-weight:700;color:var(--text);font-family:var(--mono);line-height:1}
+.kpi-sub{font-size:11px;color:var(--text2);margin-top:4px}
+.kpi-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;margin-top:6px}
+
+/* risk graph card */
+.graph-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin-bottom:14px;box-shadow:var(--shadow)}
+.graph-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px}
+.graph-card-title{font-size:13px;font-weight:700;color:var(--text)}
+.graph-card-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.graph-time-pills{display:flex;gap:4px}
+.graph-time-pill{padding:4px 9px;border-radius:999px;font-size:11px;font-weight:500;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;transition:all .15s;font-family:var(--font)}
+.graph-time-pill:hover{border-color:var(--blue-mid);color:var(--blue)}.graph-time-pill.active{background:var(--blue);border-color:var(--blue);color:#fff}
+
+/* overlay metric add button */
+.add-metric-btn{display:flex;align-items:center;gap:5px;padding:5px 10px;border-radius:9px;border:1px dashed var(--border2);background:transparent;color:var(--text3);cursor:pointer;font-size:11px;font-weight:600;font-family:var(--font);transition:all .15s}
+.add-metric-btn:hover{background:var(--blue-light);color:var(--blue);border-color:var(--blue-mid);border-style:solid}
+.overlay-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.overlay-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:700;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;font-family:var(--font)}
+.overlay-chip:hover{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
+
+/* hover tooltip on risk graph */
+.graph-hover-tooltip{position:absolute;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:11px;pointer-events:none;box-shadow:var(--shadow-lg);z-index:100;display:none;min-width:160px}
+.graph-hover-tooltip.visible{display:block}
+.ght-title{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.ght-row{display:flex;justify-content:space-between;gap:12px;margin-bottom:3px;font-size:11px}
+.ght-label{color:var(--text2)}.ght-val{font-weight:700;color:var(--text);font-family:var(--mono)}
+
+/* alert strip */
+.alert-strip-wrap{margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.alert-strip-label{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.alert-strip{position:relative;height:20px;background:var(--surface2);border-radius:999px;overflow:visible}
+.alert-event{position:absolute;top:50%;transform:translate(-50%,-50%);width:10px;height:10px;border-radius:50%;cursor:pointer;border:2px solid var(--surface)}
+.alert-event-tooltip{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--text);color:#fff;border-radius:7px;padding:4px 8px;font-size:10px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s}
+.alert-event:hover .alert-event-tooltip{opacity:1}
+
+/* metric panels grid */
+.metrics-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;margin-top:14px}
+.metric-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.metric-panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.metric-panel-title{display:flex;align-items:center;gap:8px}
+.metric-panel-name{font-size:12px;font-weight:700;color:var(--text)}
+.metric-panel-badge{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;font-family:var(--mono)}
+.metric-panel-freshness{font-size:10px;color:var(--text3);display:flex;align-items:center;gap:3px}
+.metric-panel-actions{display:flex;align-items:center;gap:6px}
+.add-to-global-btn{font-size:10px;padding:3px 8px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;font-family:var(--font);transition:all .15s;white-space:nowrap}
+.add-to-global-btn:hover{background:var(--blue-light);color:var(--blue);border-color:var(--blue-mid)}
+.metric-stats-row{display:flex;gap:12px;margin-top:8px;flex-wrap:wrap}
+.metric-stat{display:flex;flex-direction:column;gap:1px}
+.metric-stat-label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.04em}
+.metric-stat-val{font-size:13px;font-weight:700;color:var(--text);font-family:var(--mono)}
+.mini-legend{display:flex;gap:10px;margin-top:8px;flex-wrap:wrap}
+.mini-legend-item{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--text3)}
+.mli-normal{width:14px;height:6px;background:rgba(37,99,235,.12);border:1px solid rgba(37,99,235,.3);border-radius:2px;flex-shrink:0}
+.mli-lastvisit{width:14px;height:0;border-top:2px dashed #94a3b8;flex-shrink:0}
+.mli-trend{width:14px;height:2px;background:var(--text);border-radius:1px;flex-shrink:0}
+
+/* col widths */
+.col-patient{width:210px}.col-risk{width:110px}.col-metric{width:96px}.col-action{width:115px}
+
+/* ═══════════════════════════════════════
+   ENHANCED DETAIL PAGE LAYOUT
+═══════════════════════════════════════ */
+.detail-topbar{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:8px 14px;box-shadow:var(--shadow);flex-wrap:wrap}
+.risk-story-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;margin-bottom:14px;box-shadow:var(--shadow);display:flex;align-items:flex-start;gap:24px;flex-wrap:wrap}
+.risk-story-left{flex:1;min-width:280px}
+.risk-story-score-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px}
+.risk-story-score{font-size:30px;font-weight:700;font-family:var(--mono);line-height:1}
+.risk-story-trend-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;margin-left:10px;vertical-align:middle}
+.risk-story-drivers{font-size:12px;color:var(--text2);margin-top:6px}
+.kpi-mini-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;flex:1;min-width:360px}
+.kpi-mini{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 13px}
+.kpi-mini-label{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.kpi-mini-val{font-size:20px;font-weight:700;font-family:var(--mono);color:var(--text);line-height:1}
+.kpi-mini-sub{font-size:10px;color:var(--text3);margin-top:2px}
+
+/* Two-column detail layout */
+.detail-two-col{display:grid;grid-template-columns:minmax(480px,1.3fr) minmax(340px,1fr);gap:16px;align-items:start}
+@media(max-width:960px){.detail-two-col{grid-template-columns:1fr}}
+.detail-left-col{position:sticky;top:16px}
+.detail-right-col{max-height:calc(100vh - 80px);overflow-y:auto;padding-right:2px}
+
+
+/* Symptoms + adherence detail cards */
+.symptom-detail-grid{display:grid;grid-template-columns:minmax(280px,.9fr) minmax(440px,1.4fr);gap:14px;margin-top:14px}
+@media(max-width:1100px){.symptom-detail-grid{grid-template-columns:1fr}}
+.symptom-summary-card,.symptom-timeline-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.symptom-card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.symptom-card-title{font-size:13px;font-weight:700;color:var(--text)}
+.symptom-card-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.symptom-burden-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.symptom-burden-pill{border:1px solid var(--border);border-radius:12px;padding:10px 11px;background:var(--surface2)}
+.symptom-burden-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:3px}
+.symptom-burden-value{font-size:18px;font-weight:700;font-family:var(--mono);line-height:1}
+.symptom-summary-list{display:flex;flex-direction:column;gap:8px}
+.symptom-summary-item{display:grid;grid-template-columns:minmax(120px,1fr) 66px 88px;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--surface2);border:1px solid var(--border)}
+.symptom-summary-name{font-size:12px;font-weight:600;color:var(--text)}
+.symptom-summary-severity{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.symptom-summary-delta{font-size:11px;font-weight:700;font-family:var(--mono);text-align:right}
+.adherence-summary{margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+.adherence-summary-title{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.adherence-summary-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.adherence-stat{padding:9px 10px;border-radius:12px;border:1px solid var(--border);background:var(--surface2)}
+.adherence-stat-label{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+.adherence-stat-value{font-size:16px;font-weight:700;font-family:var(--mono)}
+.symptom-timeline-wrap{overflow:auto}
+.symptom-timeline-table{width:100%;min-width:520px;border-collapse:separate;border-spacing:0 8px}
+.symptom-timeline-table th{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;text-align:center;padding:0 0 4px}
+.symptom-timeline-table th:first-child,.symptom-timeline-table td:first-child{text-align:left}
+.symptom-timeline-table td{padding:0;vertical-align:middle}
+.symptom-row-label{font-size:12px;font-weight:600;color:var(--text);padding-right:12px;white-space:nowrap}
+.symptom-time-cell{padding:0 4px}
+.symptom-time-chip{height:28px;border-radius:10px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:var(--mono)}
+.symptom-chip-none{background:var(--surface2);color:var(--text3)}
+.symptom-chip-mild{background:#f0fdf4;border-color:#bbf7d0;color:#15803d}
+.symptom-chip-moderate{background:#fff7ed;border-color:#fed7aa;color:#c2410c}
+.symptom-chip-severe{background:#fff1f2;border-color:#fecdd3;color:#be123c}
+.adherence-row-label{font-size:12px;font-weight:700;color:var(--text)}
+.adherence-time-chip{height:28px;border-radius:10px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.adherence-chip-full{background:#ecfdf5;border-color:#bbf7d0;color:#047857}
+.adherence-chip-partial{background:#fffbeb;border-color:#fde68a;color:#b45309}
+.adherence-chip-missed{background:#fff1f2;border-color:#fecdd3;color:#be123c}
+.timeline-legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.timeline-legend-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text3)}
+.timeline-legend-swatch{width:12px;height:12px;border-radius:4px;border:1px solid var(--border)}
+
+
+/* Behavioral range summary */
+.behavior-strip-card{margin-top:10px;padding-top:12px;border-top:1px solid var(--border)}
+.behavior-strip-header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.behavior-strip-title{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em}
+.behavior-strip-sub{font-size:10px;color:var(--text3);margin-top:2px}
+.behavior-strip-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.behavior-summary-card{border:1px solid var(--border);background:var(--surface2);border-radius:8px;padding:10px 11px}
+.behavior-summary-label{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.behavior-summary-value{font-size:18px;font-weight:700;font-family:var(--mono);line-height:1.1;color:var(--text)}
+.behavior-summary-meta{font-size:11px;color:var(--text2);margin-top:5px;line-height:1.35}
+.behavior-summary-link{display:inline-block;margin-top:6px;font-size:11px;font-weight:600;color:var(--blue);cursor:pointer}
+.behavior-summary-link:hover{text-decoration:underline}
+
+/* Compact clinical symptom summary */
+.symptom-summary-card,.symptom-timeline-card{padding:14px 16px}
+.symptom-card-header{margin-bottom:10px}
+.symptom-burden-row{grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.symptom-burden-pill{border-radius:8px;padding:8px 9px}
+.symptom-summary-item{grid-template-columns:minmax(120px,1fr) 90px;gap:8px;padding:7px 8px;border-radius:8px}
+.symptom-summary-delta{display:none}
+.symptom-interpretation-block{margin-bottom:10px;padding:9px 10px;border:1px solid var(--border);background:var(--surface2);border-radius:8px}
+.symptom-interpretation-line{font-size:12px;color:var(--text2);margin-bottom:4px}
+.symptom-interpretation-line strong{color:var(--text)}
+.summary-state-line{font-size:12px;font-weight:600;color:var(--text)}
+.symptom-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.symptom-show-toggle{padding:5px 9px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);font-size:11px;font-weight:600;color:var(--text2);cursor:pointer;font-family:var(--font)}
+.symptom-show-toggle:hover{background:var(--blue-light);color:var(--blue);border-color:var(--blue-mid)}
+.symptom-range-wrap{overflow:auto;border-top:1px solid var(--border);padding-top:8px}
+.symptom-range-table{width:100%;min-width:620px;border-collapse:collapse}
+.symptom-range-table th{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;padding:6px;border-bottom:1px solid #eef2f7;text-align:left}
+.symptom-range-table td{padding:8px 6px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+.symptom-category-row td{padding:8px 0 4px;border-bottom:none}
+.symptom-category-label{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em}
+.symptom-row-name{font-size:12px;font-weight:600;color:var(--text)}
+.symptom-range-text{font-size:12px;color:var(--text2);line-height:1.4}
+.symptom-latest-text{font-size:11px;color:var(--text3)}
+
+
+
+
+/* Unified symptoms + behavior burden table */
+.symptom-unified-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);margin-top:14px}
+.symptom-unified-header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.symptom-unified-title{font-size:13px;font-weight:700;color:var(--text)}
+.symptom-unified-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.symptom-unified-wrap{overflow:visible;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.symptom-unified-table{width:100%;min-width:0;border-collapse:collapse;table-layout:fixed}
+.symptom-unified-table th{background:var(--surface2);border-bottom:1px solid var(--border);padding:6px 7px;font-size:8.5px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.055em;text-align:left;white-space:nowrap}
+.symptom-unified-table td{border-bottom:1px solid #eef2f7;padding:7px;text-align:left;vertical-align:middle;font-size:12px}
+.symptom-unified-table tr:last-child td{border-bottom:none}
+.symptom-unified-table tbody tr:hover{background:#f8fbff}
+.symptom-unified-table .col-driver{width:34%}
+.symptom-unified-table .col-current{width:16%}
+.symptom-unified-table .col-burden{width:16.6%;text-align:center}
+.driver-name{font-size:12px;font-weight:700;color:var(--text);line-height:1.25;display:block;white-space:normal;overflow-wrap:anywhere}
+.driver-sub{display:block;font-size:10px;color:var(--text3);font-weight:600;margin-top:1px;white-space:normal}
+.today-pill{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid var(--border);padding:4px 8px;font-size:10px;font-weight:800;white-space:nowrap;max-width:100%}
+.today-pill.severe{background:#fff1f2;border-color:#fecdd3;color:#be123c}
+.today-pill.present{background:#fff7ed;border-color:#fed7aa;color:#c2410c}
+.today-pill.low{background:#f0fdf4;border-color:#bbf7d0;color:#15803d}
+.today-pill.good{background:#ecfdf5;border-color:#bbf7d0;color:#047857}
+.today-pill.warn{background:#fffbeb;border-color:#fde68a;color:#b45309}
+.today-pill.missed{background:#fff1f2;border-color:#fecdd3;color:#be123c}
+.burden-cell{display:flex;align-items:center;justify-content:center;min-height:24px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);font-family:var(--mono);font-size:12px;font-weight:800;color:var(--text2);white-space:nowrap}
+.burden-cell.severe{background:#fff1f2;border-color:#fecdd3;color:#be123c}
+.burden-cell.present{background:#fff7ed;border-color:#fed7aa;color:#c2410c}
+.burden-cell.low{background:#f0fdf4;border-color:#bbf7d0;color:#15803d}
+.burden-cell.empty{color:var(--text3);background:var(--surface2)}
+.symptom-unified-legend{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:10px;color:var(--text3);align-items:center}
+.legend-chip-mini{width:12px;height:12px;border-radius:4px;border:1px solid var(--border);display:inline-block;vertical-align:middle;margin-right:4px}
+@media(max-width:1100px){
+  .symptom-unified-table th,.symptom-unified-table td{padding:7px 6px;font-size:11px}
+  .symptom-unified-table .col-driver{width:31%}
+  .symptom-unified-table .col-current{width:18%}
+  .today-pill{padding:3px 7px;font-size:9px}
+  .burden-cell{font-size:10px;min-height:24px}
+}
+
+/* Hover info row */
+.hover-info-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.hover-info-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-xs);padding:8px 10px}
+.hover-info-label{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.hover-info-val{font-size:13px;font-weight:700;color:var(--text);font-family:var(--mono)}
+
+/* Source filter bar in detail topbar */
+.detail-source-bar{display:flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:5px 8px}
+.dsb-label{font-size:10px;color:var(--text3);margin-right:2px}
+.dsb-pill{padding:4px 9px;border-radius:999px;font-size:11px;font-weight:600;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);cursor:pointer;font-family:var(--font);transition:all .15s}
+.dsb-pill:hover{background:var(--blue-light);color:var(--blue)}.dsb-pill.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+
+/* Ranked metric cards */
+.ranked-metric-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;box-shadow:var(--shadow);transition:box-shadow .15s}
+.ranked-metric-card:hover{box-shadow:var(--shadow-lg)}
+.rmc-header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px}
+.rmc-title-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.rmc-name{font-size:13px;font-weight:700;color:var(--text)}
+.rmc-status-badge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px}
+.rmc-trend-symbol{font-size:13px;font-weight:800}
+.rmc-current{font-size:11px;color:var(--text2);margin-top:2px}
+.rmc-compare-btn{font-size:10px;padding:5px 10px;border-radius:9px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;font-family:var(--font);transition:all .15s;white-space:nowrap;flex-shrink:0}
+.rmc-compare-btn:hover{background:var(--blue-light);color:var(--blue);border-color:var(--blue-mid)}
+.rmc-compare-btn.active{background:var(--blue-light);color:var(--blue);border-color:var(--blue-mid)}
+.contribution-bar-wrap{margin-bottom:10px}
+.contribution-bar-label{display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-bottom:3px}
+.contribution-bar-track{height:4px;background:var(--border);border-radius:999px;overflow:hidden}
+.contribution-bar-fill{height:100%;border-radius:999px;transition:width .3s}
+.rmc-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.rmc-stat-item{display:flex;flex-direction:column;gap:1px}
+.rmc-stat-label{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em}
+.rmc-stat-val{font-size:12px;font-weight:700;color:var(--text);font-family:var(--mono)}
+/* ── INTERACTION TOGGLE ── */
+.interaction-toggle-wrap{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border2);border-radius:11px;padding:6px 8px}
+.ib-label{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.ib-toggle{display:flex;gap:3px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:3px}
+.ib-btn{padding:4px 11px;border-radius:8px;font-size:11px;font-weight:600;border:none;background:transparent;color:var(--text2);cursor:pointer;font-family:var(--font);transition:all .15s;display:flex;align-items:center;gap:5px}
+.ib-btn:hover{color:var(--text)}
+.ib-btn.active{background:var(--surface);color:var(--text);box-shadow:0 1px 4px rgba(15,23,42,.1)}
+
+/* ── MED ADHERENCE HEAT STRIP ── */
+.adherence-strip-wrap{margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
+.adherence-strip-header{display:flex;align-items:center;margin-bottom:5px}
+.adherence-strip-label{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em}
+.adherence-legend{display:flex;gap:8px;margin-left:auto}
+.adherence-legend-item{display:flex;align-items:center;gap:3px;font-size:9px;color:var(--text3)}
+.adherence-legend-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.adherence-cells{display:flex;gap:3px;align-items:center}
+.adherence-cell{flex:1;height:18px;border-radius:3px;cursor:pointer;position:relative;transition:transform .1s;min-width:0}
+.adherence-cell:hover{transform:scaleY(1.3)}
+.adherence-cell-tip{position:absolute;bottom:calc(100%+6px);left:50%;transform:translateX(-50%);background:var(--text);color:#fff;border-radius:7px;padding:4px 8px;font-size:10px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s;z-index:100}
+.adherence-cell:hover .adherence-cell-tip{opacity:1}
+
+/* ── ENHANCED RISK GRAPH HOVER TOOLTIP ── */
+.graph-hover-tooltip{position:absolute;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:11px 13px;font-size:11px;pointer-events:none;box-shadow:var(--shadow-lg);z-index:100;display:none;min-width:200px;max-width:240px}
+.graph-hover-tooltip.visible{display:block}
+.ght-title{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px;display:flex;align-items:center;justify-content:space-between}
+.ght-time-label{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--text2)}
+.ght-risk-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.ght-risk-score{font-size:18px;font-weight:700;font-family:var(--mono)}
+.ght-risk-delta{font-size:11px;font-weight:700;font-family:var(--mono)}
+.ght-section-label{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;margin-top:6px}
+.ght-row{display:flex;justify-content:space-between;gap:8px;margin-bottom:3px;font-size:11px;align-items:center}
+.ght-label{color:var(--text2);display:flex;align-items:center;gap:4px;flex:1}
+.ght-val{font-weight:700;color:var(--text);font-family:var(--mono)}
+.ght-delta-pill{font-size:9px;font-weight:700;padding:1px 5px;border-radius:4px;font-family:var(--mono)}
+.ght-traj{font-size:10px;font-weight:600;margin-top:6px;padding-top:6px;border-top:1px solid var(--border);display:flex;align-items:center;gap:5px}
+
+/* ── HOVER INFO ROW — 4-up ── */
+.hover-info-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.hover-info-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-xs);padding:7px 10px}
+.hover-info-label{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px}
+.hover-info-val{font-size:12px;font-weight:700;color:var(--text);font-family:var(--mono)}
+
+/* ── DETAIL TOPBAR — matches landing control-bar ── */
+.detail-topbar{background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow);padding:7px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:relative;z-index:200;margin-bottom:10px}
+
+.compare-select-btn{display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:12px;border:1px solid var(--border);background:var(--surface);cursor:pointer;transition:all .15s;white-space:nowrap;font-family:var(--font);min-width:210px;justify-content:space-between}
+.compare-select-btn:hover{background:var(--surface2)}
+.compare-pill-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.compare-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;background:var(--blue-light);border:1px solid var(--blue-mid);font-size:10px;font-weight:700;color:var(--blue)}
+.compare-pill .x{cursor:pointer}
+.compare-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-top:12px;box-shadow:var(--shadow)}
+.compare-section-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.compare-graphs{display:grid;grid-template-columns:1fr;gap:12px}
+.compare-graph-card{border:1px solid var(--border);border-radius:14px;padding:12px;background:var(--surface2)}
+.compare-graph-title{font-size:12px;font-weight:700;margin-bottom:8px;color:var(--text)}
+.compact-driver-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.compact-driver-pill{padding:3px 7px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);font-size:10px;font-weight:700;color:var(--text2)}
+.symptom-range-table th:nth-child(2), .symptom-range-table td:nth-child(2){width:160px}
+.symptom-range-table th:nth-child(3), .symptom-range-table td:nth-child(3){width:120px}
+.symptom-range-text,.symptom-latest-text{font-size:11px}
+.muted-link-btn{font-size:11px;padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;font-family:var(--font)}
+.muted-link-btn:hover{background:var(--blue-light);color:var(--blue)}
+.compare-page-layout{display:grid;grid-template-columns:minmax(620px,1.35fr) minmax(320px,.85fr);gap:16px;align-items:start}
+@media(max-width:1100px){.compare-page-layout{grid-template-columns:1fr}}
+
+</style>
+<body>
+
+<!-- ═══════════════════════════════════════════
+     LANDING PAGE
+═══════════════════════════════════════════ -->
+<div id="page-landing" class="page-shell">
+
+  <!-- Control Bar -->
+  <div class="control-bar">
+    <div class="cb-section">
+      <span class="cb-label">Source</span>
+      <div class="cb-drop" id="drop-source">
+        <button class="cb-drop-btn" onclick="toggleDrop('drop-source')">
+          <div><div class="cb-drop-value" id="source-value">All sources</div><div class="cb-drop-sub" id="source-sub">VitalStream · Fitbit · Symptoms</div></div>
+          <span class="cb-chev"></span>
+        </button>
+        <div class="cb-menu" id="menu-source" style="min-width:240px">
+          <div class="cb-menu-item selected" data-source="vs" onclick="toggleSource('vs',this)"><span class="chk-box"></span>VitalStream</div>
+          <div class="cb-menu-item selected" data-source="fb" onclick="toggleSource('fb',this)"><span class="chk-box"></span>Fitbit</div>
+          <div class="cb-menu-item selected" data-source="pr" onclick="toggleSource('pr',this)"><span class="chk-box"></span>Symptoms</div>
+        </div>
+      </div>
+    </div>
+    <div class="cb-divider"></div>
+    <div class="cb-section">
+      <span class="cb-label">Window</span>
+      <div class="cb-drop" id="drop-time">
+        <button class="cb-drop-btn" onclick="toggleDrop('drop-time')">
+          <div><div class="cb-drop-value" id="time-value">Last 24h</div></div>
+          <span class="cb-chev"></span>
+        </button>
+        <div class="cb-menu" id="menu-time" style="min-width:210px">
+          <div class="time-pills">
+            <button class="time-pill" onclick="selectWindow('6h')">6h</button>
+            <button class="time-pill" onclick="selectWindow('12h')">12h</button>
+            <button class="time-pill active" onclick="selectWindow('24h')">24h</button>
+            <button class="time-pill" onclick="selectWindow('3d')">3d</button>
+            <button class="time-pill" onclick="selectWindow('7d')">7d</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cb-divider"></div>
+    <div class="cb-section" style="gap:8px">
+      <div class="cb-drop" id="drop-calendar">
+        <button class="cb-cal-btn" onclick="toggleDrop('drop-calendar')">
+          <div class="cb-cal-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+        </button>
+        <div class="cb-menu cal-menu" id="menu-calendar" style="min-width:250px">
+          <div class="cb-menu-section-label" style="padding-top:4px">Custom range</div>
+          <div class="date-range-row">
+            <input class="date-inp" type="date" id="date-from" value="2025-02-15" onchange="updateCustomRange()"/>
+            <span class="date-to">→</span>
+            <input class="date-inp" type="date" id="date-to-inp" value="2025-02-16" onchange="updateCustomRange()"/>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:600;color:var(--text)" id="date-display">Feb 15 – Feb 16, 2025</div>
+        <div style="font-size:10px;color:var(--text3)" id="date-sub">Latest upload shown, trend over last 24 hours</div>
+      </div>
+    </div>
+    <div class="cb-section" style="margin-left:auto">
+      <span class="cb-label">Sort</span>
+      <select class="cb-sort" id="sort-select" onchange="setSort(this.value)">
+        <option value="risk">By risk</option>
+        <option value="name">By name</option>
+        <option value="id">By ID</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Legend + Topbar -->
+  <div class="legend-wrap">
+    <div class="legend-row">
+      <span class="legend-item">▲ Increasing</span>
+      <span class="legend-item">▼ Decreasing</span>
+      <span class="legend-item">■ Stable</span>
+      <span class="legend-item"><span class="legend-color" style="background:var(--critical)"></span>Critical</span>
+      <span class="legend-item"><span class="legend-color" style="background:var(--high)"></span>High</span>
+      <span class="legend-item"><span class="legend-color" style="background:var(--mild)"></span>Mild</span>
+      <span class="legend-item"><span class="legend-color" style="background:var(--low)"></span>Low</span>
+      <span class="legend-item"><span class="legend-color" style="background:var(--stable)"></span>Stable</span>
+    </div>
+  </div>
+
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title">Clinical Risk Monitoring</span>
+      <span class="patient-count-badge" id="count-badge">8 patients</span>
+      <div class="filter-group">
+        <span class="filter-label">Filter</span>
+        <button class="pill active" onclick="setFilter('all',this)">All</button>
+        <button class="pill" onclick="setFilter('critical',this)">Critical</button>
+        <button class="pill" onclick="setFilter('high',this)">High</button>
+        <button class="pill" onclick="setFilter('mild',this)">Mild</button>
+        <button class="pill" onclick="setFilter('low',this)">Low</button>
+        <button class="pill" onclick="setFilter('stable',this)">Stable</button>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="search-wrap">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="search-input" type="text" placeholder="Search by name or ID" oninput="setSearch(this.value)"/>
+      </div>
+      <div class="interaction-toggle-wrap">
+        <span class="ib-label">Popup on</span>
+        <div class="ib-toggle">
+          <button class="ib-btn active" id="ib-hover" onclick="setInteractionMode('hover',this)">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><circle cx="12" cy="12" r="3"/></svg>
+            Hover
+          </button>
+          <button class="ib-btn" id="ib-click" onclick="setInteractionMode('click',this)">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2v-4M9 21H5a2 2 0 0 1-2-2v-4m0 0h18"/></svg>
+            Click
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <table id="patient-table">
+      <thead>
+        <tr class="group-head">
+          <th class="col-patient" rowspan="2" style="text-align:left">Patient</th>
+          <th class="col-risk" rowspan="2">Composite Risk</th>
+          <th colspan="4" data-group="vs" class="group-band band-cardio domain-cardio-start">Cardiovascular</th>
+          <th colspan="1" data-group="vs" class="group-band band-resp domain-resp-start">Respiratory</th>
+          <th colspan="2" data-group="fb" class="group-band band-activity domain-activity-start">Activity &amp; Recovery</th>
+          <th colspan="1" data-group="pr" class="group-band band-symptoms domain-symptoms-start domain-symptoms-end">Symptoms</th>
+          <th class="col-action domain-action-start" rowspan="2">Action</th>
+        </tr>
+        <tr>
+          <th class="col-metric domain-cardio-start" data-group="vs">HR</th>
+          <th class="col-metric" data-group="vs">BP</th>
+          <th class="col-metric" data-group="vs">CO</th>
+          <th class="col-metric" data-group="vs">MAP</th>
+          <th class="col-metric domain-resp-start" data-group="vs">RR</th>
+          <th class="col-metric domain-activity-start" data-group="fb">Steps</th>
+          <th class="col-metric" data-group="fb">Sleep</th>
+          <th class="col-metric domain-symptoms-start domain-symptoms-end" data-group="pr">Overview</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <div class="table-footer">
+    <span class="patient-total" id="footer-count"></span>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     DETAIL PAGE
+═══════════════════════════════════════════ -->
+<div id="page-detail" class="page-shell">
+
+  <!-- Detail control bar -->
+  <div class="control-bar detail-control-bar">
+    <div class="cb-section">
+      <span class="cb-label">Source</span>
+      <div class="cb-drop" id="drop-d-source">
+        <button class="cb-drop-btn" onclick="toggleDrop('drop-d-source')">
+          <div><div class="cb-drop-value" id="d-source-value">All sources</div><div class="cb-drop-sub" id="d-source-sub">VitalStream · Fitbit · Symptoms</div></div>
+          <span class="cb-chev"></span>
+        </button>
+        <div class="cb-menu" id="menu-d-source" style="min-width:240px">
+          <div class="cb-menu-item selected" data-detail-source="vs" onclick="toggleDetailSource('vs',this)"><span class="chk-box"></span>VitalStream</div>
+          <div class="cb-menu-item selected" data-detail-source="fb" onclick="toggleDetailSource('fb',this)"><span class="chk-box"></span>Fitbit</div>
+          <div class="cb-menu-item selected" data-detail-source="pr" onclick="toggleDetailSource('pr',this)"><span class="chk-box"></span>Symptoms</div>
+        </div>
+      </div>
+    </div>
+    <div class="cb-divider"></div>
+    <div class="cb-section">
+      <span class="cb-label">Window</span>
+      <div class="cb-drop" id="drop-d-time">
+        <button class="cb-drop-btn" onclick="toggleDrop('drop-d-time')">
+          <div><div class="cb-drop-value" id="d-time-value">Last 24h</div></div>
+          <span class="cb-chev"></span>
+        </button>
+        <div class="cb-menu" id="menu-d-time" style="min-width:210px">
+          <div class="time-pills">
+            <button class="time-pill" onclick="selectDetailWindow('6h')">6h</button>
+            <button class="time-pill" onclick="selectDetailWindow('12h')">12h</button>
+            <button class="time-pill active" onclick="selectDetailWindow('24h')">24h</button>
+            <button class="time-pill" onclick="selectDetailWindow('3d')">3d</button>
+            <button class="time-pill" onclick="selectDetailWindow('7d')">7d</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="cb-divider"></div>
+    <div class="cb-section" style="gap:8px">
+      <div class="cb-drop" id="drop-d-calendar">
+        <button class="cb-cal-btn" onclick="toggleDrop('drop-d-calendar')">
+          <div class="cb-cal-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+        </button>
+        <div class="cb-menu cal-menu" id="menu-d-calendar" style="min-width:250px">
+          <div class="cb-menu-section-label" style="padding-top:4px">Custom range</div>
+          <div class="date-range-row">
+            <input class="date-inp" type="date" id="d-date-from" value="2025-02-15" onchange="updateDetailCustomRange()"/>
+            <span class="date-to">→</span>
+            <input class="date-inp" type="date" id="d-date-to-inp" value="2025-02-16" onchange="updateDetailCustomRange()"/>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:600;color:var(--text)" id="d-date-display">Feb 15 – Feb 16, 2025</div>
+        <div style="font-size:10px;color:var(--text3)" id="d-date-sub">Latest upload shown, trend over last 24 hours</div>
+      </div>
+    </div>
+    <div class="cb-section" style="margin-left:auto">
+      <span class="cb-label">Sort</span>
+      <select class="cb-sort" id="d-sort-select">
+        <option value="risk">By risk</option>
+        <option value="name">By name</option>
+        <option value="id">By ID</option>
+      </select>
+    </div>
+    <div class="cb-section">
+      <span class="cb-label">Compare metrics</span>
+      <div class="cb-drop" id="drop-d-compare">
+        <button class="compare-select-btn" onclick="toggleDrop('drop-d-compare')">
+          <span id="d-compare-summary">Select metrics</span>
+          <span class="cb-chev"></span>
+        </button>
+        <div class="cb-menu" id="menu-d-compare" style="min-width:240px">
+          <div class="cb-menu-item" onclick="toggleCompareMetric('hr',this)" data-compare="hr"><span class="chk-box"></span>HR</div>
+          <div class="cb-menu-item" onclick="toggleCompareMetric('bp',this)" data-compare="bp"><span class="chk-box"></span>BP</div>
+          <div class="cb-menu-item" onclick="toggleCompareMetric('co',this)" data-compare="co"><span class="chk-box"></span>CO</div>
+          <div class="cb-menu-item" onclick="toggleCompareMetric('map',this)" data-compare="map"><span class="chk-box"></span>MAP</div>
+          <div class="cb-menu-item" onclick="toggleCompareMetric('rr',this)" data-compare="rr"><span class="chk-box"></span>RR</div>
+          <div class="cb-menu-item" onclick="toggleCompareMetric('steps',this)" data-compare="steps"><span class="chk-box"></span>Steps</div>
+          <div class="cb-menu-item" onclick="toggleCompareMetric('sleep',this)" data-compare="sleep"><span class="chk-box"></span>Sleep</div>
+        </div>
+      </div>
+      <div class="compare-pill-row" id="d-compare-pills"></div>
+    </div>
+  </div>
+
+  <div class="detail-header" style="margin-bottom:12px">
+    <button class="back-btn" onclick="showLanding()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      All Patients
+    </button>
+  </div>
+
+  <!-- Patient identity + Risk Story banner -->
+  <div class="detail-header" style="margin-top:10px">
+    <div class="detail-patient-info">
+      <span class="detail-name" id="d-name"></span>
+      <span class="detail-id" id="d-id"></span>
+      <span class="detail-ward" id="d-ward"></span>
+      <span id="d-freshness" class="patient-freshness" style="font-size:11px"></span>
+    </div>
+  </div>
+
+  <!-- Risk Story + KPI row -->
+  <div class="risk-story-card" id="d-risk-story"></div>
+
+  <!-- Two-column layout: sticky chart left, scrollable metrics right -->
+  <div class="detail-two-col">
+
+    <!-- LEFT: sticky composite chart + alert strip -->
+    <div class="detail-left-col">
+      <div class="graph-card" style="margin-bottom:14px">
+        <div class="graph-card-header">
+          <div>
+            <div class="graph-card-title">Composite Risk Score — Timeline</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:2px">The chart updates with the selected time range and preserves continuous coverage across that window.</div>
+            <div id="overlay-chips" class="overlay-chips"></div>
+          </div>
+        </div>
+        <div style="position:relative">
+          <canvas id="d-risk-canvas" height="220" style="width:100%;cursor:crosshair"></canvas>
+          <div class="graph-hover-tooltip" id="d-risk-hover"></div>
+        </div>
+        <!-- Behavioral range summary -->
+        <div class="behavior-strip-card" id="d-behavior-strip-card">
+          <div class="behavior-strip-header">
+            <div>
+              <div class="behavior-strip-title">Behavioral summary</div>
+              <div class="behavior-strip-sub">Summarized for the exact selected time range</div>
+            </div>
+          </div>
+          <div class="behavior-strip-grid" id="d-behavior-strip"></div>
+        </div>
+        <!-- Hover info panels — 4-up -->
+        <div class="hover-info-row" id="d-hover-info">
+          <div class="hover-info-card">
+            <div class="hover-info-label">Time point</div>
+            <div class="hover-info-val" id="hi-point">—</div>
+          </div>
+          <div class="hover-info-card">
+            <div class="hover-info-label">Risk score</div>
+            <div class="hover-info-val" id="hi-risk">—</div>
+          </div>
+          <div class="hover-info-card">
+            <div class="hover-info-label">Δ vs reference</div>
+            <div class="hover-info-val" id="hi-delta">—</div>
+          </div>
+          <div class="hover-info-card">
+            <div class="hover-info-label">Top driver here</div>
+            <div class="hover-info-val" id="hi-driver">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: scrollable ranked metrics -->
+    <div class="detail-right-col">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px">
+        <div>
+          <div style="font-size:13px;font-weight:700;color:var(--text)">Metrics ranked by contribution</div>
+          <div style="font-size:11px;color:var(--text3)">Sorted highest to lowest. Use Compare metrics to overlay analysis on the graph.</div>
+        </div>
+        <div style="font-size:11px;font-weight:600;color:var(--text2);background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:4px 10px" id="d-visible-count"></div>
+      </div>
+      <div id="d-ranked-metrics"></div>
+      <div class="symptom-unified-card">
+        <div class="symptom-unified-header">
+          <div>
+            <div class="symptom-unified-title">Symptoms & behavior burden</div>
+            <div class="symptom-unified-sub" id="d-evidence-sub">Counts update with the selected global time window.</div>
+          </div>
+          <div style="font-size:11px;font-weight:600;color:var(--text2);background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:4px 10px" id="d-evidence-count"></div>
+        </div>
+        <div class="symptom-unified-wrap" id="d-symptom-unified"></div>
+        <div class="symptom-unified-legend">
+          <span><span class="legend-chip-mini" style="background:#fff1f2;border-color:#fecdd3"></span>Severe / missed</span>
+          <span><span class="legend-chip-mini" style="background:#fff7ed;border-color:#fed7aa"></span>Present</span>
+          <span><span class="legend-chip-mini" style="background:#f0fdf4;border-color:#bbf7d0"></span>Low / none</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+<div id="page-compare" class="page-shell">
+  <div class="detail-header" style="margin-bottom:12px">
+    <button class="back-btn" onclick="showDetail(currentDetailPatient.id)">← Risk page</button>
+  </div>
+  <div class="detail-header" style="margin-top:10px">
+    <div class="detail-patient-info">
+      <span class="detail-name" id="c-name"></span>
+      <span class="detail-id" id="c-id"></span>
+      <span class="detail-ward" id="c-ward"></span>
+    </div>
+  </div>
+  <div class="compare-page-layout">
+    <div>
+      <div class="graph-card"><div class="graph-card-title">Risk timeline</div><canvas id="c-risk-canvas" height="210" style="width:100%"></canvas></div>
+      <div class="graph-card"><div class="graph-card-title">Metric comparison</div><canvas id="c-metric-canvas" height="210" style="width:100%"></canvas></div>
+    </div>
+    <div>
+      <div class="compare-section">
+        <div class="compare-section-header"><div><div class="graph-card-title">Selected metrics</div><div style="font-size:11px;color:var(--text3)">Choose one or more metrics.</div></div></div>
+        <div class="compare-pill-row" id="c-compare-pills"></div>
+        <div class="compact-driver-list" id="c-driver-list"></div>
+        <div style="margin-top:12px" id="c-symptom-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Floating tooltip for table cells -->
+<div class="tooltip" id="floating-tooltip">
+  <button class="tooltip-close" id="tt-close" onclick="closeTooltip()">×</button>
+  <div class="tooltip-header">
+    <span class="tooltip-metric-label" id="tt-label"></span>
+    <span class="tooltip-time-label" id="tt-time"></span>
+  </div>
+  <div id="tt-chart-container"></div>
+  <div class="tooltip-stats-row" id="tt-stats"></div>
+  <div class="tooltip-delta-row" id="tt-delta"></div>
+  <div class="tooltip-relation" id="tt-relation"></div>
+  <div class="tooltip-legend">
+    <div class="tooltip-legend-item"><span class="legend-line-normal"></span>Clinical normal range</div>
+    <div class="tooltip-legend-item"><span class="legend-line-lastvisit"></span>Last visit reference</div>
+    <div class="tooltip-legend-item"><span class="legend-line-trend"></span>Patient trend</div>
+  </div>
+  <div class="tooltip-nav" id="tt-nav">
+    <button class="tooltip-nav-btn" id="tt-prev" onclick="navigateTooltip(-1)">← Prev metric</button>
+    <button class="tooltip-nav-btn" id="tt-next" onclick="navigateTooltip(1)">Next metric →</button>
+  </div>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+var variant='b';
+var currentFilter='all';
+var currentSort='risk';
+var currentWindow='24h';
+var selectedSources=['vs','fb','pr'];
+var currentSearch='';
+var activeTooltipCell=null;
+var activePatientForTooltip=null;
+var activeMetricIndex=0;
+var tooltipHoverTimer=null;
+var interactionMode='hover'; // 'hover' or 'click'
+var detailWindow='24h';
+var detailSources=['vs','fb','pr'];
+var currentDetailPatient=null;
+var overlayMetrics=[];
+var symptomShowAll=false;
+
+function getBaselineLabel(p){ return (p&&p.baselineLabel) ? p.baselineLabel : 'Latest visit'; }
+function updateCompareMetricUI(){
+  var summary=document.getElementById('d-compare-summary');
+  var pills=document.getElementById('d-compare-pills');
+  if(summary) summary.textContent = overlayMetrics.length ? (overlayMetrics.length+' selected') : 'Select metrics';
+  document.querySelectorAll('[data-compare]').forEach(function(el){ el.classList.toggle('selected', overlayMetrics.indexOf(el.getAttribute('data-compare'))>=0); });
+  if(pills){ pills.innerHTML = overlayMetrics.map(function(k){ return '<span class="compare-pill">'+metricLabels[k]+' <span class="x" onclick="event.stopPropagation();toggleCompareMetric(\''+k+'\')">×</span></span>'; }).join(''); }
+}
+function toggleCompareMetric(v,el){
+  if(v==='none') return;
+  var idx=overlayMetrics.indexOf(v);
+  if(idx>=0) overlayMetrics.splice(idx,1); else overlayMetrics.push(v);
+  updateCompareMetricUI();
+  if(currentDetailPatient) renderDetailPage(currentDetailPatient);
+}
+
+var windowConfig={
+  '6h':{label:'Last 6h',display:'Feb 16, 2025 · 06:00 AM – 11:59 AM',sub:'Selected window: full 6-hour view',points:6,dayCount:1,rangeText:'the last 6 hours'},
+  '12h':{label:'Last 12h',display:'Feb 16, 2025 · 12:00 AM – 11:59 AM',sub:'Selected window: full 12-hour view',points:12,dayCount:1,rangeText:'the last 12 hours'},
+  '24h':{label:'Last 24h',display:'Feb 16, 2025 · 12:00 AM – 11:59 PM',sub:'Selected window: today, full-day view',points:24,dayCount:1,rangeText:'24 hours'},
+  '3d':{label:'Last 3d',display:'Feb 14 – Feb 16, 2025',sub:'Selected window: full 3-day view',points:18,dayCount:3,rangeText:'3 days'},
+  '7d':{label:'Last 7d',display:'Feb 10 – Feb 16, 2025',sub:'Selected window: full 7-day view',points:28,dayCount:7,rangeText:'7 days'},
+  'custom':{label:'Custom',display:'Custom range',sub:'Selected custom time range',points:20,dayCount:7,rangeText:'selected range'}
+};
+
+
+var lastSeen={'P-001':3,'P-002':7,'P-003':12,'P-004':4,'P-005':22,'P-006':6,'P-007':1,'P-008':18};
+var statusColor={critical:'#E24B4A',high:'#EF9F27',mild:'#FAC775',low:'#97C459',stable:'#1D9E75'};
+var riskOrder={critical:0,high:1,mild:2,low:3,stable:4};
+var sourceLabels={vs:'VitalStream',fb:'Fitbit',pr:'Symptoms'};
+
+// Clinical normal ranges [min, max]
+var clinicalNormal={
+  hr:[60,100], bp:[90,120], co:[4,8], map:[70,100],
+  rr:[12,20], steps:[7000,10000], sleep:[7,9]
+};
+var metricUnits={hr:'bpm',bp:'mmHg',co:'L/min',map:'mmHg',rr:'br/min',steps:'steps',sleep:'h'};
+var metricLabels={hr:'Heart Rate',bp:'Blood Pressure (SBP)',co:'Cardiac Output',map:'MAP',rr:'Resp. Rate',steps:'Steps',sleep:'Sleep'};
+var metricOrder=['hr','bp','co','map','rr','steps','sleep'];
+
+var patients=[
+  {id:'P-001',baselineLabel:'Discharge',name:'Sarah M.',ward:'ICU',clinician:'me',riskLevel:'critical',riskScore:92,
+    vitalstream:{hr:[88,110,97,132,118,145,129],bp:[130,148,136,152,141,160,149],co:[5.8,4.9,5.2,4.0,4.4,3.4,3.8],rr:[16,22,18,25,21,27,24],map:[88,101,92,109,97,115,104]},
+    fitbit:{steps:[6800,5600,4300,2800,1900,1400,1100],sleep:[7.2,6.8,6.2,5.9,5.2,4.8,4.5]},
+    symptoms:[{name:'Fatigue',scores:[2,2,3,3,4,4,4]},{name:'Shortness of breath',scores:[1,2,2,3,3,4,4]},{name:'Headache',scores:[1,1,1,2,2,2,3]}]},
+  {id:'P-002',baselineLabel:'Latest visit',name:'James T.',ward:'Ward A',clinician:'me',riskLevel:'high',riskScore:74,
+    vitalstream:{hr:[118,114,110,106,102,98,96],bp:[120,122,119,121,120,118,121],co:[3.6,3.8,4.1,4.3,4.6,4.9,5.2],rr:[24,23,22,21,20,20,19],map:[78,80,79,81,80,79,80]},
+    fitbit:{steps:[1700,2300,3200,4000,5200,6100,6900],sleep:[5.0,5.3,5.5,5.8,6.0,6.1,6.3]},
+    symptoms:[{name:'Fatigue',scores:[4,4,4,3,3,3,2]},{name:'Nausea',scores:[2,2,2,2,1,1,1]},{name:'Cough',scores:[3,3,2,2,2,1,1]}]},
+  {id:'P-003',baselineLabel:'Discharge',name:'Anika R.',ward:'Ward A',clinician:'other',riskLevel:'mild',riskScore:48,
+    vitalstream:{hr:[76,78,80,82,84,86,88],bp:[118,120,122,125,126,128,130],co:[5.2,5.1,5.0,5.1,5.2,5.0,5.1],rr:[15,15,16,15,15,14,15],map:[78,80,82,83,85,86,88]},
+    fitbit:{steps:[4200,4600,5200,6100,6800,7400,8100],sleep:[6.1,6.2,6.4,6.5,6.8,7.0,7.1]},
+    symptoms:[{name:'Headache',scores:[2,2,2,3,3,3,3]},{name:'Fatigue',scores:[2,2,2,2,2,2,2]},{name:'Nausea',scores:[1,1,1,1,1,1,1]}]},
+  {id:'P-004',baselineLabel:'Latest visit',name:'Carlos V.',ward:'Ward B',clinician:'me',riskLevel:'low',riskScore:22,
+    vitalstream:{hr:[59,58,59,58,58,58,58],bp:[118,120,119,121,119,120,120],co:[5.8,5.9,6.0,5.9,6.0,6.1,6.0],rr:[14,14,15,14,14,15,14],map:[72,73,72,71,72,72,72]},
+    fitbit:{steps:[8300,8500,8700,9000,9100,9300,9500],sleep:[7.4,7.5,7.3,7.6,7.7,7.5,7.6]},
+    symptoms:[{name:'Fatigue',scores:[1,1,1,1,1,1,1]},{name:'Headache',scores:[0,0,0,0,0,1,0]}]},
+  {id:'P-005',baselineLabel:'Discharge',name:'Mei L.',ward:'Ward B',clinician:'other',riskLevel:'stable',riskScore:8,
+    vitalstream:{hr:[72,71,72,73,72,72,71],bp:[118,116,119,118,117,118,118],co:[6.1,6.2,6.0,6.1,6.2,6.1,6.2],rr:[14,14,13,14,14,15,14],map:[82,81,82,83,82,82,81]},
+    fitbit:{steps:[9100,9400,9600,9800,10000,9900,10200],sleep:[7.7,7.8,7.6,7.9,8.0,7.8,7.9]},
+    symptoms:[{name:'Fatigue',scores:[0,0,0,0,0,0,0]},{name:'Sleep issues',scores:[1,1,1,1,1,1,1]}]},
+  {id:'P-006',baselineLabel:'Latest visit',name:'Dmitri K.',ward:'ICU',clinician:'other',riskLevel:'high',riskScore:68,
+    vitalstream:{hr:[90,94,96,100,103,106,108],bp:[148,145,142,138,136,134,132],co:[4.8,4.6,4.5,4.4,4.3,4.2,4.1],rr:[16,16,17,18,18,19,20],map:[105,102,100,98,96,95,93]},
+    fitbit:{steps:[3500,3400,3300,3000,2800,2600,2400],sleep:[6.8,6.4,6.2,6.0,5.8,5.6,5.4]},
+    symptoms:[{name:'Fever',scores:[1,2,2,3,3,4,4]},{name:'Fatigue',scores:[2,2,3,3,3,4,4]}]},
+  {id:'P-007',baselineLabel:'Discharge',name:'Fatima A.',ward:'ICU',clinician:'me',riskLevel:'critical',riskScore:95,
+    vitalstream:{hr:[110,134,119,146,128,152,138],bp:[105,89,97,84,92,80,86],co:[3.2,2.4,2.9,2.1,2.6,1.8,2.2],rr:[20,28,23,31,26,34,29],map:[80,63,71,58,66,54,61]},
+    fitbit:{steps:[2400,2000,1700,1500,1200,900,700],sleep:[5.9,5.4,5.1,4.9,4.6,4.4,4.2]},
+    symptoms:[{name:'Shortness of breath',scores:[3,3,4,4,4,4,4]},{name:'Chest discomfort',scores:[2,2,3,3,4,4,4]},{name:'Fatigue',scores:[3,3,3,4,4,4,4]}]},
+  {id:'P-008',baselineLabel:'Latest visit',name:'Robert H.',ward:'Ward B',clinician:'other',riskLevel:'mild',riskScore:35,
+    vitalstream:{hr:[92,90,88,87,85,84,82],bp:[122,120,121,123,121,122,121],co:[5.3,5.4,5.5,5.6,5.5,5.6,5.7],rr:[16,16,15,16,16,17,16],map:[83,84,84,85,84,84,84]},
+    fitbit:{steps:[4200,4700,5200,6000,6600,6900,7100],sleep:[6.0,6.1,6.2,6.3,6.5,6.6,6.7]},
+    symptoms:[{name:'Fever',scores:[3,3,3,2,2,2,1]},{name:'Headache',scores:[3,3,2,2,2,2,1]}]}
+];
+
+// ─── HELPERS ────────────────────────────────────────────────────────────────
+function resampleSeries(vals, targetPoints, discrete){
+  if(!Array.isArray(vals) || !vals.length) return [];
+  if(targetPoints<=1) return [vals[vals.length-1]];
+  if(vals.length===targetPoints) return vals.slice();
+  if(vals.length===1) return Array(targetPoints).fill(vals[0]);
+  var out=[];
+  for(var i=0;i<targetPoints;i++){
+    var pos=i*(vals.length-1)/(targetPoints-1);
+    var lo=Math.floor(pos), hi=Math.ceil(pos), t=pos-lo;
+    var val=vals[lo] + (vals[hi]-vals[lo])*t;
+    out.push(discrete ? Math.round(val) : +val.toFixed(2));
+  }
+  return out;
+}
+function getPointsForWindow(key){
+  return (windowConfig[key]||windowConfig['24h']).points;
+}
+function getSlice(vals){return resampleSeries(vals,getPointsForWindow(currentWindow),false);}
+function getDiscreteSlice(vals,key){return resampleSeries(vals,getPointsForWindow(key||currentWindow),true);}
+function latest(vals){var s=getSlice(vals);return s[s.length-1];}
+function trendDirection(vals){var s=getSlice(vals);if(s.length<2)return 'stable';var diff=s[s.length-1]-s[0];var threshold=Math.max(Math.abs(s[0])*0.03,0.5);if(diff>threshold)return 'up';if(diff<-threshold)return 'down';return 'stable';}
+function minVal(vals){return Math.min.apply(null,getSlice(vals));}
+function maxVal(vals){return Math.max.apply(null,getSlice(vals));}
+function avgVal(vals){var s=getSlice(vals);return +(s.reduce(function(a,b){return a+b},0)/s.length).toFixed(1);}
+function stableBaseline(vals){return vals[0];}
+function deltaFromBaseline(vals){var baseline=stableBaseline(vals),current=latest(vals),delta=current-baseline,pct=baseline!==0?(delta/Math.abs(baseline))*100:0;return{baseline:baseline,current:current,delta:delta,pct:pct};}
+function formatDelta(delta,key){return(delta>0?'+':'')+( key==='sleep'||key==='co'?delta.toFixed(1):Math.round(delta));}
+function formatValue(key,val){if(key==='sleep')return val.toFixed(1)+'h';if(key==='co')return val.toFixed(1);if(key==='steps')return Math.round(val).toLocaleString();return Math.round(val);}
+function getStatus(vals,key){
+  var val=latest(vals);
+  if(key==='hr'){if(val>=130||val<=45)return 'critical';if(val>=110||val<=55)return 'high';if(val>=95||val<=60)return 'mild';return 'stable';}
+  if(key==='bp'){if(val>=160||val<=80)return 'critical';if(val>=140||val<=90)return 'high';if(val>=130)return 'mild';return 'stable';}
+  if(key==='co'){if(val<2.5||val>10)return 'critical';if(val<3.5||val>9)return 'high';if(val<4.0||val>8.5)return 'mild';return 'stable';}
+  if(key==='map'){if(val<60||val>110)return 'critical';if(val<65||val>100)return 'high';if(val<70||val>95)return 'mild';return 'stable';}
+  if(key==='rr'){if(val>=28||val<=8)return 'critical';if(val>=22||val<=10)return 'high';if(val>=18||val<=12)return 'mild';return 'stable';}
+  if(key==='steps'){if(val<1200)return 'high';if(val<3500)return 'mild';return 'stable';}
+  if(key==='sleep'){if(val<4.5)return 'critical';if(val<5.5)return 'high';if(val<6.5)return 'mild';return 'stable';}
+  return 'stable';
+}
+function getSymbol(status,dir){
+  var colors={critical:'#E24B4A',high:'#EF9F27',mild:'#FAC775',low:'#97C459',stable:'#1D9E75'};
+  var sym='■';
+  if(dir==='up') sym='▲';
+  else if(dir==='down') sym='▼';
+  return '<span style="color:'+colors[status]+'">'+sym+'</span>';
+}
+function getAggregateTrend(p){
+  var dirs=[];
+  if(selectedSources.indexOf('vs')>=0){['hr','bp','co','map','rr'].forEach(function(k){dirs.push(trendDirection(p.vitalstream[k]));});}
+  if(selectedSources.indexOf('fb')>=0){['steps','sleep'].forEach(function(k){dirs.push(trendDirection(p.fitbit[k]));});}
+  var ups=dirs.filter(function(d){return d==='up'}).length,downs=dirs.filter(function(d){return d==='down'}).length;
+  if(ups>downs+1)return '▲';if(downs>ups+1)return '▼';return '■';
+}
+function freshnessHtml(pid){
+  var mins=lastSeen[pid]||0;
+  var dc=mins<=5?'freshness-dot':mins<=15?'freshness-dot stale':'freshness-dot old';
+  var label=mins<=0?'Updated just now':mins<60?'Updated '+mins+' min ago':'Updated '+Math.floor(mins/60)+' hr ago';
+  return '<div class="patient-freshness"><span class="'+dc+'"></span>'+label+'</div>';
+}
+
+// ─── SPARKLINE (for tooltip) ────────────────────────────────────────────────
+function drawTooltipSparkline(vals, key, canvasId){
+  var canvas=document.getElementById(canvasId);
+  if(!canvas)return;
+  var ctx=canvas.getContext('2d');
+  var W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  var slice=getSlice(vals);
+  var norm=clinicalNormal[key]||[null,null];
+  var allVals=slice.concat(norm.filter(function(v){return v!==null;}));
+  var mn=Math.min.apply(null,allVals)*0.96,mx=Math.max.apply(null,allVals)*1.04;
+  var range=mx-mn||1;
+  function fy(v){return H-4-((v-mn)/range)*(H-8);}
+  function fx(i){return 8+(i/(slice.length-1||1))*(W-16);}
+  // Normal band
+  if(norm[0]!==null&&norm[1]!==null){
+    ctx.fillStyle='rgba(37,99,235,0.08)';
+    var y1=fy(norm[1]),y2=fy(norm[0]);
+    ctx.fillRect(0,y1,W,y2-y1);
+    ctx.strokeStyle='rgba(37,99,235,0.2)';ctx.lineWidth=1;ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(0,y1);ctx.lineTo(W,y1);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,y2);ctx.lineTo(W,y2);ctx.stroke();
+  }
+  // Last visit line
+  var baseline=stableBaseline(vals);
+  var byLV=fy(baseline);
+  ctx.strokeStyle='#94a3b8';ctx.lineWidth=1.5;ctx.setLineDash([4,3]);
+  ctx.beginPath();ctx.moveTo(0,byLV);ctx.lineTo(W,byLV);ctx.stroke();
+  ctx.setLineDash([]);
+  // Trend line
+  var status=getStatus(vals,key);
+  var lineColor=statusColor[status]||'#0f172a';
+  ctx.strokeStyle=lineColor;ctx.lineWidth=2;
+  ctx.beginPath();
+  slice.forEach(function(v,i){i===0?ctx.moveTo(fx(i),fy(v)):ctx.lineTo(fx(i),fy(v));});
+  ctx.stroke();
+  // Min/Max dots + labels
+  var minV=Math.min.apply(null,slice),maxV=Math.max.apply(null,slice);
+  slice.forEach(function(v,i){
+    if(v===minV||v===maxV){
+      ctx.fillStyle=lineColor;
+      ctx.beginPath();ctx.arc(fx(i),fy(v),3,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#475569';ctx.font='bold 9px DM Mono,monospace';
+      var lbl=key==='sleep'?v.toFixed(1):key==='co'?v.toFixed(1):Math.round(v)+'';
+      var tx=Math.min(Math.max(fx(i)-8,2),W-22);
+      var ty=v===maxV?fy(v)-5:fy(v)+13;
+      ctx.fillText(lbl,tx,ty);
+    }
+  });
+}
+
+// ─── FLOATING TOOLTIP ────────────────────────────────────────────────────────
+var metricsForPatient=[];
+
+function buildMetricsArray(p){
+  var arr=[];
+  if(selectedSources.indexOf('vs')>=0){
+    arr.push({key:'hr',label:'Heart Rate',vals:p.vitalstream.hr,suffix:' bpm',group:'vs'});
+    arr.push({key:'bp',label:'Blood Pressure',vals:p.vitalstream.bp,suffix:' mmHg',group:'vs'});
+    arr.push({key:'co',label:'Cardiac Output',vals:p.vitalstream.co,suffix:' L/min',group:'vs'});
+    arr.push({key:'map',label:'MAP',vals:p.vitalstream.map,suffix:' mmHg',group:'vs'});
+    arr.push({key:'rr',label:'Resp. Rate',vals:p.vitalstream.rr,suffix:' br/min',group:'vs'});
+  }
+  if(selectedSources.indexOf('fb')>=0){
+    arr.push({key:'steps',label:'Steps',vals:p.fitbit.steps,suffix:'',group:'fb'});
+    arr.push({key:'sleep',label:'Sleep',vals:p.fitbit.sleep,suffix:'h',group:'fb'});
+  }
+  return arr;
+}
+
+function openTooltip(patientId, metricKey, triggerEl){
+  var p=patients.find(function(x){return x.id===patientId;});
+  if(!p)return;
+  activePatientForTooltip=p;
+  metricsForPatient=buildMetricsArray(p);
+  var idx=metricsForPatient.findIndex(function(m){return m.key===metricKey;});
+  if(idx<0)idx=0;
+  activeMetricIndex=idx;
+  renderTooltipContent();
+  positionTooltip(triggerEl);
+  document.getElementById('floating-tooltip').classList.add('visible');
+  activeTooltipCell=triggerEl;
+}
+
+function updateTooltipModeUI(){
+  var closeBtn=document.getElementById('tt-close');
+  var nav=document.getElementById('tt-nav');
+  var clickMode=interactionMode==='click';
+  if(closeBtn)closeBtn.style.display=clickMode?'flex':'none';
+  if(nav)nav.style.display=clickMode?'flex':'none';
+}
+
+function renderTooltipContent(){
+  var m=metricsForPatient[activeMetricIndex];
+  if(!m)return;
+  updateTooltipModeUI();
+  document.getElementById('tt-label').textContent=m.label;
+  document.getElementById('tt-time').textContent=(windowConfig[currentWindow]||windowConfig['24h']).label;
+  // Canvas
+  var cId='tt-sparkline-canvas';
+  document.getElementById('tt-chart-container').innerHTML='<canvas id="'+cId+'" width="278" height="90"></canvas>';
+  setTimeout(function(){drawTooltipSparkline(m.vals,m.key,cId);},10);
+  // Stats
+  var comp=deltaFromBaseline(m.vals);
+  var suf=m.suffix;
+  var status=getStatus(m.vals,m.key);
+  var color=statusColor[status]||'#64748b';
+  document.getElementById('tt-stats').innerHTML=
+    '<div class="tooltip-stat"><div class="tooltip-stat-label">Min</div><div class="tooltip-stat-value">'+formatValue(m.key,minVal(m.vals))+suf+'</div></div>'+
+    '<div class="tooltip-stat"><div class="tooltip-stat-label">Max</div><div class="tooltip-stat-value">'+formatValue(m.key,maxVal(m.vals))+suf+'</div></div>'+
+    '<div class="tooltip-stat"><div class="tooltip-stat-label">Avg</div><div class="tooltip-stat-value">'+formatValue(m.key,avgVal(m.vals))+suf+'</div></div>'+
+    '<div class="tooltip-stat"><div class="tooltip-stat-label">Current</div><div class="tooltip-stat-value" style="color:'+color+'">'+formatValue(m.key,comp.current)+suf+'</div></div>';
+  var deltaIcon=comp.delta>0?'▲':comp.delta<0?'▼':'■';
+  document.getElementById('tt-delta').innerHTML='<span style="color:'+color+'">'+deltaIcon+' '+formatDelta(comp.delta,m.key)+suf+' vs '+getBaselineLabel(activePatientForTooltip).toLowerCase()+'</span>';
+  var pctAbs=Math.round(Math.abs(comp.pct));
+  document.getElementById('tt-relation').textContent=comp.delta===0?('At '+getBaselineLabel(activePatientForTooltip).toLowerCase()+' reference'):(pctAbs+'% '+(comp.delta>0?'above':'below')+' '+getBaselineLabel(activePatientForTooltip).toLowerCase()+' reference');
+  // Nav
+  document.getElementById('tt-prev').disabled=activeMetricIndex===0;
+  document.getElementById('tt-next').disabled=activeMetricIndex===metricsForPatient.length-1;
+}
+
+function positionTooltip(triggerEl){
+  var tt=document.getElementById('floating-tooltip');
+  if(!triggerEl){return;}
+  var rect=triggerEl.getBoundingClientRect();
+  var ttH=tt.offsetHeight||280;
+  var ttW=tt.offsetWidth||310;
+  var spaceAbove=rect.top;
+  var spaceBelow=window.innerHeight-rect.bottom;
+  var top, left;
+  if(spaceAbove>=ttH+12){
+    top=rect.top-ttH-8;
+  } else {
+    top=rect.bottom+8;
+  }
+  left=rect.left;
+  if(left+ttW>window.innerWidth-12) left=window.innerWidth-ttW-12;
+  if(left<8) left=8;
+  tt.style.top=top+'px';
+  tt.style.left=left+'px';
+}
+
+function navigateTooltip(dir){
+  var newIdx=activeMetricIndex+dir;
+  if(newIdx<0||newIdx>=metricsForPatient.length)return;
+  activeMetricIndex=newIdx;
+  renderTooltipContent();
+  if(activeTooltipCell) positionTooltip(activeTooltipCell);
+}
+
+function closeTooltip(){
+  document.getElementById('floating-tooltip').classList.remove('visible');
+  activeTooltipCell=null;
+}
+
+function setInteractionMode(mode, btn){
+  interactionMode=mode;
+  document.getElementById('ib-hover').classList.toggle('active', mode==='hover');
+  document.getElementById('ib-click').classList.toggle('active', mode==='click');
+  closeTooltip();
+  updateTooltipModeUI();
+  // Re-wire cell event listeners
+  rewireCells();
+}
+
+function rewireCells(){
+  // Clear and re-bind hover/click on all cell-wraps based on current mode
+  document.querySelectorAll('.cell-wrap[data-pid],.risk-cell-wrap[data-pid]').forEach(function(el){
+    var pid=el.getAttribute('data-pid');
+    var key=el.getAttribute('data-key');
+    el.onclick=null; el.onmouseenter=null; el.onmouseleave=null;
+    if(interactionMode==='click'){
+      el.onclick=function(e){e.stopPropagation();openTooltip(pid,key,el);};
+    } else {
+      el.onmouseenter=function(){
+        clearTimeout(tooltipHoverTimer);
+        tooltipHoverTimer=setTimeout(function(){openTooltip(pid,key,el);},120);
+      };
+      el.onmouseleave=function(){
+        clearTimeout(tooltipHoverTimer);
+        var tt=document.getElementById('floating-tooltip');
+        if(!tt.matches(':hover')) closeTooltip();
+      };
+    }
+  });
+}
+
+document.addEventListener('click',function(e){
+  if(interactionMode==='click'){
+    var tt=document.getElementById('floating-tooltip');
+    if(!tt.contains(e.target)&&!e.target.closest('[data-pid]')){
+      closeTooltip();
+    }
+  }
+  if(!e.target.closest('.cb-drop')) closeAllDrops();
+  if(!e.target.closest('#add-metric-toggle')&&!e.target.closest('#add-metric-menu')){
+    var menu=document.getElementById('add-metric-menu');
+    if(menu) menu.style.display='none';
+  }
+});
+
+// ─── SYMBOL / METRIC CELLS ─────────────────────────────────────────────────
+function metricCellHtml(label,vals,key,isRight,suffix,patientId){
+  var status=getStatus(vals,key),dir=trendDirection(vals),value=formatValue(key,latest(vals));
+  var groupClass='';
+  if(key==='hr')groupClass=' domain-cardio-start';
+  else if(key==='rr')groupClass=' domain-resp-start';
+  if(key==='steps')groupClass=' domain-activity-start';
+  if(key==='steps'||key==='sleep'){
+    var baseline=stableBaseline(vals),current=latest(vals);
+    var pct=baseline>0?(current/baseline)*100:0;
+    var pctR=Math.round(pct);
+    var fill=Math.max(0,Math.min(100,pct));
+    var fillColor=pct<60?'#E24B4A':pct<85?'#EF9F27':'#16a34a';
+    var baselineLabel=key==='sleep'?baseline.toFixed(1)+'h last visit':Math.round(baseline).toLocaleString()+' last visit';
+    return '<td class="metric-cell activity-cell'+groupClass+'" data-group="fb">'+
+      '<div class="cell-wrap" data-pid="'+patientId+'" data-key="'+key+'" style="cursor:pointer">'+
+      '<div class="activity-stack">'+
+        '<div class="activity-top"><span class="metric-value">'+value+(key==='sleep'?'':''+(suffix||''))+'</span></div>'+
+        '<div class="baseline-bar"><div class="baseline-fill" style="width:'+fill+'%;background:'+fillColor+'"></div></div>'+
+        '<div class="baseline-sub">'+pctR+'% of last visit</div>'+
+      '</div></div></td>';
+  }
+  var dg=key==='steps'||key==='sleep'?'fb':'vs';
+  return '<td class="metric-cell'+groupClass+'" data-group="'+dg+'">'+
+    '<div class="cell-wrap" data-pid="'+patientId+'" data-key="'+key+'" style="cursor:pointer">'+
+    '<span class="risk-symbol">'+getSymbol(status,dir)+'</span>'+
+    '<div class="metric-stack"><span class="metric-value">'+value+'</span><span class="metric-meta">current</span></div>'+
+    '</div></td>';
+}
+
+function symptomCellHtml(symptoms){
+  function getSeverity(score){if(score>=4)return 'severe';if(score>=2)return 'moderate';if(score>=1)return 'mild';return 'none';}
+  var ranked=symptoms.map(function(s){return{name:s.name,val:latest(s.scores),severity:getSeverity(latest(s.scores))};}).sort(function(a,b){return b.val-a.val;});
+  var counts={severe:0,moderate:0,mild:0};
+  var groups={severe:[],moderate:[],mild:[]};
+  ranked.forEach(function(s){if(s.severity!=='none'){counts[s.severity]++;groups[s.severity].push(s);}});
+  function bucketHtml(type,label,title){
+    var items=groups[type]||[];
+    var count=counts[type];
+    var list=items.length?'<div class="bucket-tooltip-list">'+items.map(function(item){return '<div class="bucket-tooltip-row"><span class="bucket-tooltip-name">'+item.name+'</span><span class="bucket-tooltip-score '+type+'">'+item.val+'</span></div>';}).join('')+'</div>':'<div class="bucket-tooltip-empty">None</div>';
+    return '<div class="symptom-bucket '+type+'"><span class="bucket-label">'+label+'</span><span class="bucket-count">'+count+'</span><div class="bucket-tooltip '+type+'"><div class="bucket-tooltip-title">'+title+'</div>'+list+'</div></div>';
+  }
+  return '<td class="metric-cell symptom-cell domain-symptoms-start domain-symptoms-end" data-group="pr"><div class="cell-wrap">'+
+    '<div class="symptom-buckets">'+bucketHtml('severe','S','Severe')+bucketHtml('moderate','M','Moderate')+bucketHtml('mild','L','Mild')+'</div></div></td>';
+}
+
+function buildRiskCellHtml(p){
+  return '<td><div class="risk-cell-wrap" data-pid="'+p.id+'" data-key="risk" style="cursor:pointer">'+
+    '<div class="risk-bar">'+
+      '<div class="risk-dot" style="background:'+statusColor[p.riskLevel]+'"></div>'+
+      '<span class="risk-label-text">'+p.riskLevel+'</span>'+
+      '<span class="risk-score-badge">'+p.riskScore+'</span>'+
+      '<span class="risk-trend">'+getAggregateTrend(p)+'</span>'+
+    '</div></div></td>';
+}
+
+// ─── RENDER TABLE ───────────────────────────────────────────────────────────
+function updateColumnVisibility(){
+  ['vs','fb','pr'].forEach(function(g){
+    document.querySelectorAll('[data-group="'+g+'"]').forEach(function(el){el.style.display=selectedSources.indexOf(g)>=0?'':'none';});
+  });
+}
+
+function filteredSorted(){
+  var f=patients.filter(function(p){
+    var matchesRisk=currentFilter==='all'||p.riskLevel===currentFilter;
+    var q=currentSearch;
+    var matchesSearch=!q||p.name.toLowerCase().indexOf(q)>=0||p.id.toLowerCase().indexOf(q)>=0;
+    return matchesRisk&&matchesSearch;
+  });
+  f.sort(function(a,b){
+    if(currentSort==='risk')return riskOrder[a.riskLevel]-riskOrder[b.riskLevel]||b.riskScore-a.riskScore;
+    if(currentSort==='name')return a.name.localeCompare(b.name);
+    return a.id.localeCompare(b.id);
+  });
+  return f;
+}
+
+function render(){
+  var data=filteredSorted(),tbody=document.getElementById('tbody');
+  tbody.innerHTML='';
+  data.forEach(function(p){
+    var tr=document.createElement('tr');
+    if(p.riskLevel==='critical')tr.className='row-critical';
+    tr.innerHTML=
+      '<td class="patient-cell">'+
+        '<span class="row-risk-strip" style="background:'+statusColor[p.riskLevel]+'"></span>'+
+        '<div class="patient-name">'+p.name+'</div>'+
+        '<div class="patient-id">'+p.id+'</div>'+
+        freshnessHtml(p.id)+
+      '</td>'+
+      buildRiskCellHtml(p)+
+      metricCellHtml('HR',p.vitalstream.hr,'hr',false,' bpm',p.id)+
+      metricCellHtml('BP',p.vitalstream.bp,'bp',false,' mmHg',p.id)+
+      metricCellHtml('CO',p.vitalstream.co,'co',false,' L/min',p.id)+
+      metricCellHtml('MAP',p.vitalstream.map,'map',false,' mmHg',p.id)+
+      metricCellHtml('RR',p.vitalstream.rr,'rr',false,' br/min',p.id)+
+      metricCellHtml('Steps',p.fitbit.steps,'steps',false,'',p.id)+
+      metricCellHtml('Sleep',p.fitbit.sleep,'sleep',false,'h',p.id)+
+      symptomCellHtml(p.symptoms)+
+      '<td class="domain-action-start"><button class="view-btn" onclick="showDetail(\''+p.id+'\')">View details ↗</button></td>';
+    tbody.appendChild(tr);
+  });
+  document.getElementById('count-badge').textContent=data.length+' patient'+(data.length!==1?'s':'');
+  document.getElementById('footer-count').textContent=data.length+' patient'+(data.length!==1?'s':'')+' shown';
+  updateColumnVisibility();
+  rewireCells();
+}
+
+// ─── CONTROL BAR HANDLERS ───────────────────────────────────────────────────
+function toggleDrop(id){
+  var drop=document.getElementById(id),btn=drop.querySelector('.cb-drop-btn,.cb-cal-btn'),menu=drop.querySelector('.cb-menu');
+  var isOpen=menu.classList.contains('open');
+  closeAllDrops();
+  if(!isOpen){menu.classList.add('open');if(btn)btn.classList.add('open');}
+}
+function closeAllDrops(){
+  document.querySelectorAll('.cb-menu').forEach(function(m){m.classList.remove('open');});
+  document.querySelectorAll('.cb-drop-btn,.cb-cal-btn').forEach(function(b){b.classList.remove('open');});
+}
+function toggleSource(src,el){
+  var idx=selectedSources.indexOf(src);
+  if(idx>=0){if(selectedSources.length===1)return;selectedSources.splice(idx,1);el.classList.remove('selected');}
+  else{selectedSources.push(src);el.classList.add('selected');}
+  updateSourceSummary();updateColumnVisibility();render();
+}
+function updateSourceSummary(){
+  var label=selectedSources.length===3?'All sources':selectedSources.map(function(s){return{vs:'VitalStream',fb:'Fitbit',pr:'Symptoms'}[s];}).join(' · ');
+  document.getElementById('source-value').textContent=label;
+  document.getElementById('source-sub').textContent=label;
+}
+function selectWindow(w){
+  currentWindow=w;
+  document.querySelectorAll('.time-pill').forEach(function(p){p.classList.toggle('active',p.textContent===w);});
+  var cfg=windowConfig[w];
+  document.getElementById('time-value').textContent=cfg.label;
+  document.getElementById('date-display').textContent=cfg.display;
+  document.getElementById('date-sub').textContent=cfg.sub;
+  render();
+}
+function updateCustomRange(){
+  var from=document.getElementById('date-from').value,to=document.getElementById('date-to-inp').value;
+  if(!from||!to)return;
+  currentWindow='custom';
+  var fmt=function(d){var p=d.split('-');return p[1]+'/'+p[2]+'/'+p[0];};
+  document.getElementById('date-display').textContent=fmt(from)+' – '+fmt(to);
+  document.getElementById('date-sub').textContent='Custom range';
+  document.getElementById('time-value').textContent='Custom';
+  document.querySelectorAll('.time-pill').forEach(function(p){p.classList.remove('active');});
+  render();
+}
+function setFilter(f,el){currentFilter=f;document.querySelectorAll('.pill').forEach(function(b){b.classList.remove('active');});el.classList.add('active');render();}
+function setSort(v){currentSort=v;render();}
+function setSearch(v){currentSearch=v.toLowerCase().trim();render();}
+
+// ─── DETAIL PAGE ─────────────────────────────────────────────────────────────
+// Contribution scores per metric key (mirrors JSX data for P-007; approximate for others)
+var metricContrib={hr:83,bp:59,co:96,map:91,rr:88,steps:42,sleep:48};
+
+// Derive per-patient contribution scores based on deviation from normal
+function computeContrib(vals, key){
+  var v=detailLatest(vals);
+  var norm=clinicalNormal[key];
+  if(!norm)return 30;
+  var mid=(norm[0]+norm[1])/2;
+  var range=(norm[1]-norm[0])/2||1;
+  var dev=Math.abs(v-mid)/range;
+  return Math.round(Math.min(100, dev*60+10));
+}
+
+function getRankedMetrics(p){
+  var all=[
+    {key:'hr',label:'Heart Rate',vals:p.vitalstream.hr,unit:'bpm',source:'VitalStream'},
+    {key:'bp',label:'Blood Pressure',vals:p.vitalstream.bp,unit:'mmHg',source:'VitalStream'},
+    {key:'co',label:'Cardiac Output',vals:p.vitalstream.co,unit:'L/min',source:'VitalStream'},
+    {key:'map',label:'MAP',vals:p.vitalstream.map,unit:'mmHg',source:'VitalStream'},
+    {key:'rr',label:'Resp. Rate',vals:p.vitalstream.rr,unit:'br/min',source:'VitalStream'},
+    {key:'steps',label:'Steps',vals:p.fitbit.steps,unit:'steps',source:'Fitbit'},
+    {key:'sleep',label:'Sleep',vals:p.fitbit.sleep,unit:'h',source:'Fitbit'}
+  ];
+  all.forEach(function(m){
+    m.contrib=computeContrib(m.vals,m.key);
+    m.status=getStatus(m.vals,m.key);
+    m.dir=trendDirection(m.vals);
+    m.current=detailLatest(m.vals);
+    m.baseline=stableBaseline(m.vals);
+    m.mn=detailMin(m.vals);
+    m.mx=detailMax(m.vals);
+    m.av=detailAvg(m.vals);
+  });
+  // Filter by selected sources
+  all=all.filter(function(m){
+    if(m.source==='VitalStream')return detailSources.indexOf('vs')>=0;
+    if(m.source==='Fitbit')return detailSources.indexOf('fb')>=0;
+    return detailSources.indexOf('pr')>=0;
+  });
+  all.sort(function(a,b){return b.contrib-a.contrib;});
+  return all;
+}
+
+function showDetail(patientId){
+  closeTooltip();
+  var p=patients.find(function(x){return x.id===patientId;});
+  if(!p)return;
+  currentDetailPatient=p;
+  overlayMetrics=[];
+  detailSources=selectedSources.slice();
+  detailWindow=currentWindow;
+  document.getElementById('page-landing').style.display='none';
+  document.getElementById('page-detail').style.display='block';
+  var cp=document.getElementById('page-compare'); if(cp) cp.style.display='none';
+  renderDetailPage(p);
+  window.scrollTo(0,0);
+}
+
+function showLanding(){
+  closeTooltip();
+  document.getElementById('page-landing').style.display='block';
+  document.getElementById('page-detail').style.display='none';
+  var cp=document.getElementById('page-compare'); if(cp) cp.style.display='none';
+  closeTooltip();
+}
+
+function setDetailWindow(w,btn){selectDetailWindow(w);}
+
+function toggleDetailSource(src,el){
+  var idx=detailSources.indexOf(src);
+  if(idx>=0){if(detailSources.length===1)return;detailSources.splice(idx,1);}
+  else detailSources.push(src);
+  if(el)el.classList.toggle('selected',detailSources.indexOf(src)>=0);
+  updateDetailSourceSummary();
+  if(currentDetailPatient)renderDetailPage(currentDetailPatient);
+}
+
+function updateDetailSourceSummary(){
+  var label=detailSources.length===3?'All sources':detailSources.map(function(s){return sourceLabels[s];}).join(' · ');
+  var v=document.getElementById('d-source-value'), s=document.getElementById('d-source-sub');
+  if(v)v.textContent=label;
+  if(s)s.textContent=label;
+  document.querySelectorAll('[data-detail-source]').forEach(function(item){
+    var key=item.getAttribute('data-detail-source');
+    item.classList.toggle('selected',detailSources.indexOf(key)>=0);
+  });
+}
+
+function updateDetailWindowSummary(){
+  var cfg=windowConfig[detailWindow]||windowConfig['24h'];
+  var tv=document.getElementById('d-time-value'), dd=document.getElementById('d-date-display'), ds=document.getElementById('d-date-sub');
+  if(tv)tv.textContent=cfg.label;
+  if(dd)dd.textContent=cfg.display;
+  if(ds)ds.textContent=cfg.sub;
+  document.querySelectorAll('#menu-d-time .time-pill').forEach(function(pill){
+    pill.classList.toggle('active', pill.textContent===detailWindow);
+  });
+}
+
+function selectDetailWindow(w){
+  detailWindow=w;
+  updateDetailWindowSummary();
+  if(currentDetailPatient)renderDetailPage(currentDetailPatient);
+}
+
+function updateDetailCustomRange(){
+  var from=document.getElementById('d-date-from').value,to=document.getElementById('d-date-to-inp').value;
+  if(!from||!to)return;
+  detailWindow='custom';
+  var fmt=function(d){var p=d.split('-');return p[1]+'/'+p[2]+'/'+p[0];};
+  document.getElementById('d-date-display').textContent=fmt(from)+' – '+fmt(to);
+  document.getElementById('d-date-sub').textContent='Custom range';
+  document.getElementById('d-time-value').textContent='Custom';
+  document.querySelectorAll('#menu-d-time .time-pill').forEach(function(p){p.classList.remove('active');});
+  if(currentDetailPatient)renderDetailPage(currentDetailPatient);
+}
+
+function setDetailMetric(v){ toggleCompareMetric(v); }
+
+function getDetailSlice(vals){
+  return resampleSeries(vals, getPointsForWindow(detailWindow), false);
+}
+function getDetailDiscreteSlice(vals){
+  return resampleSeries(vals, getPointsForWindow(detailWindow), true);
+}
+function detailLatest(vals){var s=getDetailSlice(vals);return s[s.length-1];}
+function detailMin(vals){return Math.min.apply(null,getDetailSlice(vals));}
+function detailMax(vals){return Math.max.apply(null,getDetailSlice(vals));}
+function detailAvg(vals){var s=getDetailSlice(vals);return +(s.reduce(function(a,b){return a+b},0)/s.length).toFixed(2);}
+
+function getSymptomSeverity(score){if(score>=4)return 'severe';if(score>=2)return 'moderate';if(score>=1)return 'mild';return 'none';}
+
+
+function getWindowLabels(windowKey, len){
+  if(windowKey==='24h'){
+    return Array.from({length:len}, function(_,i){
+      if(i===0) return '12 AM';
+      if(i===6) return '6 AM';
+      if(i===12) return '12 PM';
+      if(i===18) return '6 PM';
+      if(i===len-1) return '11:59 PM';
+      return '';
+    });
+  }
+  if(windowKey==='12h'){
+    return Array.from({length:len}, function(_,i){
+      if(i===0) return '12 AM';
+      if(i===6) return '6 AM';
+      if(i===len-1) return '11:59 AM';
+      return '';
+    });
+  }
+  if(windowKey==='6h'){
+    return Array.from({length:len}, function(_,i){
+      if(i===0) return '6 AM';
+      if(i===3) return '9 AM';
+      if(i===len-1) return '11:59 AM';
+      return '';
+    });
+  }
+  if(windowKey==='3d'){
+    return Array.from({length:len}, function(_,i){
+      if(i===0) return 'Feb 14';
+      if(i===Math.floor((len-1)/2)) return 'Feb 15';
+      if(i===len-1) return 'Feb 16';
+      return '';
+    });
+  }
+  if(windowKey==='7d'){
+    var marks=[0, Math.floor((len-1)/3), Math.floor(2*(len-1)/3), len-1];
+    var vals=['Feb 10','Feb 12','Feb 14','Feb 16'];
+    return Array.from({length:len}, function(_,i){
+      var pos=marks.indexOf(i);
+      return pos>=0 ? vals[pos] : '';
+    });
+  }
+  return Array.from({length:len}, function(_,i){ return i===0?'Start':(i===len-1?'End':''); });
+}
+function getHoverLabel(windowKey, idx, len){
+  var labels=getWindowLabels(windowKey, len);
+  if(labels[idx]) return labels[idx];
+  if(windowKey==='24h') return idx+':00';
+  if(windowKey==='12h') return (idx<10?('0'+idx):idx)+':00';
+  if(windowKey==='6h') return (6+idx)+':00';
+  if(windowKey==='3d') return 'Day '+(Math.floor(idx*3/len)+1);
+  if(windowKey==='7d') return 'Day '+(Math.floor(idx*7/len)+1);
+  return 'Point '+(idx+1);
+}
+function getBehavioralBins(p){
+  var cfg=windowConfig[detailWindow]||windowConfig['24h'];
+  var days=cfg.dayCount||1;
+  var risk=p.riskScore||50;
+  var medication=[], alcohol=[], smoking=[];
+  for(var i=0;i<days;i++){
+    if(days===1){
+      medication.push(risk>=85?'missed':'full');
+    }else if(risk>=85){
+      medication.push(i>=days-2?'missed':'full');
+    }else if(risk>=60){
+      medication.push(i===days-1?'missed':'full');
+    }else if(risk>=30){
+      medication.push(i===0?'partial':'full');
+    }else{
+      medication.push('full');
+    }
+    alcohol.push((risk>=80 && i===Math.max(0,days-2)) || (risk>=60 && i===0) ? 'present' : 'none');
+    smoking.push((risk>=80 && (i===days-1 || i===0)) || (risk>=60 && i===days-1) ? 'present' : 'none');
+  }
+  return {medication:medication, alcohol:alcohol, smoking:smoking, days:days};
+}
+function symptomCategory(name){
+  var n=(name||'').toLowerCase();
+  if(['abdominal pain','nausea','diarrhea','constipation','appetite loss'].indexOf(n)>=0) return 'Gastrointestinal';
+  if(['headache','tremors','lightheadedness','fatigue'].indexOf(n)>=0) return 'Neurological';
+  if(['shortness of breath','palpitations','chest pain','chest discomfort','cough'].indexOf(n)>=0) return 'Cardio-respiratory';
+  return 'Other';
+}
+function latestStateText(symptoms, behavior){
+  var stateBits=[];
+  symptoms.filter(function(s){ return s.current>0; }).sort(function(a,b){ return b.current-a.current; }).slice(0,2).forEach(function(s){
+    var sev=s.severity==='severe'?'Severe':s.severity==='moderate'?'Moderate':'Mild';
+    stateBits.push(sev+' '+s.name);
+  });
+  if(behavior.medication.filter(function(v){return v==='missed';}).length>0) stateBits.push('Missed meds');
+  if(behavior.alcohol.filter(function(v){return v==='present';}).length>0) stateBits.push('Alcohol use');
+  if(behavior.smoking.filter(function(v){return v==='present';}).length>0) stateBits.push('Smoking');
+  return stateBits.length?stateBits.join(' • '):'No active symptom or behavior flags';
+}
+function formatBehaviorValue(arr, type){
+  var cfg=windowConfig[detailWindow]||windowConfig['24h'];
+  if(type==='medication'){
+    if((cfg.dayCount||1)===1){
+      return arr.indexOf('missed')>=0 ? 'No' : 'Yes';
+    }
+    var fullDays=arr.filter(function(v){return v==='full';}).length;
+    return fullDays + '/' + (cfg.dayCount||arr.length);
+  }
+  var present=arr.filter(function(v){return v==='present';}).length;
+  if((cfg.dayCount||1)===1) return present ? 'Yes' : 'No';
+  return present + '/' + (cfg.dayCount||arr.length);
+}
+function formatBehaviorMeta(arr, type){
+  var cfg=windowConfig[detailWindow]||windowConfig['24h'];
+  if(type==='medication'){
+    if((cfg.dayCount||1)===1){
+      return arr.indexOf('missed')>=0 ? 'Medication missed in this 24h view' : 'Medication taken in this 24h view';
+    }
+    var missedDays=[];
+    arr.forEach(function(v,i){ if(v==='missed') missedDays.push('Day '+(i+1)); });
+    return missedDays.length ? ('Missed on ' + missedDays.join(', ')) : 'No missed medication days in this range';
+  }
+  var present=[];
+  arr.forEach(function(v,i){ if(v==='present') present.push((cfg.dayCount||1)===1 ? 'selected range' : ('Day '+(i+1))); });
+  if(type==='alcohol') return present.length ? ('Alcohol present on ' + present.join(', ')) : 'No alcohol reported in this range';
+  return present.length ? ('Smoking present on ' + present.join(', ')) : 'No smoking reported in this range';
+}
+function renderBehaviorStrip(p){
+  var wrap=document.getElementById('d-behavior-strip');
+  if(!wrap) return null;
+  var behavior=getBehavioralBins(p);
+  wrap.innerHTML =
+    '<div class="behavior-summary-card"><div class="behavior-summary-label">Medication adherence</div><div class="behavior-summary-value">'+formatBehaviorValue(behavior.medication,'medication')+'</div><div class="behavior-summary-meta">'+formatBehaviorMeta(behavior.medication,'medication')+'</div></div>'+
+    '<div class="behavior-summary-card"><div class="behavior-summary-label">Alcohol</div><div class="behavior-summary-value">'+formatBehaviorValue(behavior.alcohol,'alcohol')+'</div><div class="behavior-summary-meta">'+formatBehaviorMeta(behavior.alcohol,'alcohol')+'</div></div>'+
+    '<div class="behavior-summary-card"><div class="behavior-summary-label">Smoking</div><div class="behavior-summary-value">'+formatBehaviorValue(behavior.smoking,'smoking')+'</div><div class="behavior-summary-meta">'+formatBehaviorMeta(behavior.smoking,'smoking')+'</div></div>';
+  return behavior;
+}
+function summarizeSymptomRange(slice){
+  var counts={severe:0,moderate:0,mild:0,none:0};
+  slice.forEach(function(v){ counts[getSymptomSeverity(v)]++; });
+  var cfg=windowConfig[detailWindow]||windowConfig['24h'];
+  if(detailWindow==='6h' || detailWindow==='12h' || detailWindow==='24h'){
+    var maxSeverity=getSymptomSeverity(Math.max.apply(null, slice.length?slice:[0]));
+    if(maxSeverity==='none') return 'Not present in '+cfg.rangeText;
+    return maxSeverity.charAt(0).toUpperCase()+maxSeverity.slice(1)+' for '+cfg.rangeText;
+  }
+  var parts=[];
+  if(counts.severe) parts.push('Severe '+counts.severe+' time'+(counts.severe!==1?'s':''));
+  if(counts.moderate) parts.push('Moderate '+counts.moderate+' time'+(counts.moderate!==1?'s':''));
+  if(counts.mild) parts.push('Mild '+counts.mild+' time'+(counts.mild!==1?'s':''));
+  if(counts.none) parts.push('Not present '+counts.none+' time'+(counts.none!==1?'s':''));
+  return parts.length ? parts.join(' • ') : 'No symptom activity';
+}
+
+function renderSymptomInsights(p){
+  var behavior=renderBehaviorStrip(p) || getBehavioralBins(p);
+  var cfg=windowConfig[detailWindow]||windowConfig['24h'];
+  var dayCount=cfg.dayCount||1;
+  var windowLabel=cfg.label||'Selected window';
+
+  function burdenCell(n, cls){
+    // Burden columns are intentionally numbers only; the header/legend explain what each count means.
+    return '<div class="burden-cell '+(n===0?'empty':cls)+'">'+n+'</div>';
+  }
+  function currentSymptomPill(score){
+    var sev=getSymptomSeverity(score);
+    if(sev==='severe') return '<span class="today-pill severe">Severe</span>';
+    if(sev==='moderate') return '<span class="today-pill present">Present</span>';
+    if(sev==='mild') return '<span class="today-pill low">Low</span>';
+    return '<span class="today-pill low">None</span>';
+  }
+  function currentBehaviorPill(state,type){
+    if(type==='meds'){
+      if(state==='missed') return '<span class="today-pill missed">Missed</span>';
+      if(state==='partial') return '<span class="today-pill warn">Partial</span>';
+      return '<span class="today-pill good">Taken</span>';
+    }
+    return state==='present' ? '<span class="today-pill warn">Yes</span>' : '<span class="today-pill low">No</span>';
+  }
+  function symptomCounts(scores){
+    var severe=0,present=0,low=0;
+    scores.forEach(function(v){
+      if(v>=4) severe++;
+      else if(v>=2) present++;
+      else low++;
+    });
+    return {severe:severe,present:present,low:low};
+  }
+  function behaviorCounts(arr,type){
+    if(type==='meds'){
+      var missed=arr.filter(function(v){return v==='missed';}).length;
+      var partial=arr.filter(function(v){return v==='partial';}).length;
+      var taken=arr.length-missed-partial;
+      return {severe:missed,present:partial,low:taken, severeSuffix:'missed', presentSuffix:'partial', lowSuffix:'taken'};
+    }
+    var yes=arr.filter(function(v){return v==='present';}).length;
+    return {severe:0,present:yes,low:arr.length-yes, severeSuffix:'', presentSuffix:'yes', lowSuffix:'no'};
+  }
+  function sourceLabel(name){
+    var cat=symptomCategory(name);
+    if(cat==='Cardio-respiratory') return 'Cardio-resp.';
+    return cat;
+  }
+
+  var rows=[];
+  (p.symptoms||[]).forEach(function(s){
+    var scores=resampleSeries(s.scores,dayCount,true);
+    var current=scores[scores.length-1]||0;
+    var maxScore=Math.max.apply(null,scores.length?scores:[0]);
+    if(maxScore<=0) return;
+    var counts=symptomCounts(scores);
+    rows.push({
+      driver:s.name,
+      sub:sourceLabel(s.name),
+      current:currentSymptomPill(current),
+      severe:burdenCell(counts.severe,'severe'),
+      present:burdenCell(counts.present,'present'),
+      low:burdenCell(counts.low,'low'),
+      sort:counts.severe*10+counts.present*3+maxScore
+    });
+  });
+
+  rows.push((function(){
+    var c=behaviorCounts(behavior.medication,'meds');
+    var cur=behavior.medication[behavior.medication.length-1]||'full';
+    return {driver:'Medication adherence',sub:'Behavioral',current:currentBehaviorPill(cur,'meds'),severe:burdenCell(c.severe,'severe'),present:burdenCell(c.present,'present'),low:burdenCell(c.low,'low'),sort:8+c.severe*10};
+  })());
+  rows.push((function(){
+    var c=behaviorCounts(behavior.alcohol,'substance');
+    var cur=behavior.alcohol[behavior.alcohol.length-1]||'none';
+    return {driver:'Alcohol use',sub:'Behavioral',current:currentBehaviorPill(cur,'substance'),severe:burdenCell(c.severe,'severe'),present:burdenCell(c.present,'present'),low:burdenCell(c.low,'low'),sort:5+c.present*4};
+  })());
+  rows.push((function(){
+    var c=behaviorCounts(behavior.smoking,'substance');
+    var cur=behavior.smoking[behavior.smoking.length-1]||'none';
+    return {driver:'Smoking',sub:'Behavioral',current:currentBehaviorPill(cur,'substance'),severe:burdenCell(c.severe,'severe'),present:burdenCell(c.present,'present'),low:burdenCell(c.low,'low'),sort:5+c.present*4};
+  })());
+
+  rows.sort(function(a,b){ return (b.sort||0)-(a.sort||0); });
+  var evidence=document.getElementById('d-symptom-unified');
+  if(evidence){
+    evidence.innerHTML='<table class="symptom-unified-table"><thead>'+ 
+      '<tr><th class="col-driver" rowspan="2">Driver</th><th class="col-current" rowspan="2">Current</th><th class="col-burden" colspan="3">Burden: '+windowLabel+'</th></tr>'+ 
+      '<tr><th class="col-burden">Severe</th><th class="col-burden">Present</th><th class="col-burden">Low/None</th></tr>'+ 
+      '</thead><tbody>'+rows.map(function(r){
+        return '<tr>'+ 
+          '<td><span class="driver-name">'+r.driver+'</span><span class="driver-sub">'+r.sub+'</span></td>'+ 
+          '<td>'+r.current+'</td>'+ 
+          '<td>'+r.severe+'</td>'+ 
+          '<td>'+r.present+'</td>'+ 
+          '<td>'+r.low+'</td>'+ 
+        '</tr>';
+      }).join('')+'</tbody></table>';
+  }
+  var count=document.getElementById('d-evidence-count');
+  if(count) count.textContent=windowLabel;
+  var sub=document.getElementById('d-evidence-sub');
+  if(sub) sub.textContent='Numbers summarize days/time-points in the selected global time window.';
+}
+function toggleSymptomShowAll(){}
+
+function renderDetailPage(p){
+  // Header identity
+  document.getElementById('d-name').textContent=p.name;
+  document.getElementById('d-id').textContent=p.id;
+  document.getElementById('d-ward').textContent=p.ward;
+  var mins=lastSeen[p.id]||0;
+  var dc=mins<=5?'freshness-dot':mins<=15?'freshness-dot stale':'freshness-dot old';
+  var lbl=mins<=0?'Updated just now':mins<60?'Updated '+mins+' min ago':'Updated '+Math.floor(mins/60)+' hr ago';
+  document.getElementById('d-freshness').innerHTML='<span class="'+dc+'"></span>'+lbl;
+
+  // Source pills
+  var sourcebar=document.getElementById('d-source-bar');
+  if(sourcebar){
+    sourcebar.innerHTML='<span class="dsb-label">Sources:</span>'+
+      [{k:'vs',l:'VitalStream'},{k:'fb',l:'Fitbit'},{k:'pr',l:'Symptoms'}].map(function(s){
+        var on=detailSources.indexOf(s.k)>=0;
+        return '<button class="dsb-pill'+(on?' active':'')+'" onclick="toggleDetailSource(\''+s.k+'\')">'+s.l+'</button>';
+      }).join('');
+  }
+
+  // Risk Story card
+  var riskColor=statusColor[p.riskLevel];
+  var ranked=getRankedMetrics(p);
+  var topDrivers=ranked.slice(0,3).map(function(m){return m.label+' '+(m.dir==='up'?'▲':m.dir==='down'?'▼':'■');});
+  var trendDir=getAggregateTrend(p);
+  var trendWord=trendDir==='▲'?'Increasing':trendDir==='▼'?'Decreasing':'Stable';
+  var behavior=getBehavioralBins(p);
+  var missedMeds=behavior.medication.filter(function(v){return v==='missed';}).length;
+  if(missedMeds>0) topDrivers.push('Medication adherence');
+  document.getElementById('d-risk-story').innerHTML=
+    '<div class="risk-story-left">'+
+      '<div class="risk-story-score-label">Composite Risk Score</div>'+
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+
+        '<div class="risk-story-score" style="color:'+riskColor+'">'+p.riskLevel.charAt(0).toUpperCase()+p.riskLevel.slice(1)+' — '+p.riskScore+'</div>'+
+        '<span class="risk-story-trend-badge" style="background:'+riskColor+'15;color:'+riskColor+';border:1px solid '+riskColor+'30">'+trendDir+' '+trendWord.toLowerCase()+'</span>'+
+      '</div>'+
+      '<div class="risk-story-drivers" style="margin-top:6px">Driven by <strong>'+topDrivers.join('</strong>, <strong>')+'</strong></div>'+
+      '<div class="risk-story-drivers">Medication missed <strong>'+missedMeds+'</strong> time'+(missedMeds!==1?'s':'')+' vs '+getBaselineLabel(p).toLowerCase()+'.</div>'+
+    '</div>'+
+    '<div class="kpi-mini-grid">'+
+      [
+        {label:'Current Score',val:p.riskScore,sub:'out of 100'},
+        {label:'Time Window',val:(windowConfig[detailWindow]||windowConfig['24h']).label,sub:'selected range'},
+        {label:'Top Driver',val:ranked[0]?ranked[0].label:'—',sub:'highest contrib.',small:true},
+        {label:'Baseline',val:getBaselineLabel(p),sub:'reference used',small:true},
+        {label:'Updated',val:lbl.replace('Updated ',''),sub:'latest upload',small:true}
+      ].map(function(k){
+        return '<div class="kpi-mini"><div class="kpi-mini-label">'+k.label+'</div><div class="kpi-mini-val" style="font-size:'+(k.small?'14px':'20px')+'">'+k.val+'</div><div class="kpi-mini-sub">'+k.sub+'</div></div>';
+      }).join('')+
+    '</div>';
+
+  // Add-metric dropdown options
+  var addOpts=document.getElementById('add-metric-options');
+  if(addOpts){
+    addOpts.innerHTML=ranked.map(function(m){
+      var active=overlayMetrics.indexOf(m.key)>=0;
+      return '<button onclick="toggleOverlay(\''+m.key+'\')" style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:7px 10px;border-radius:9px;font-size:12px;font-weight:600;border:1px solid '+(active?'var(--blue)':'var(--border)')+';background:'+(active?'var(--blue-light)':'var(--surface2)')+';color:'+(active?'var(--blue)':'var(--text2)')+';cursor:pointer;font-family:var(--font);text-align:left">'+
+        '<span>'+m.label+'</span><span>'+(active?'✓ On':'+ Add')+'</span></button>';
+    }).join('');
+  }
+
+  // Visible count
+  var countEl=document.getElementById('d-visible-count');
+  if(countEl)countEl.textContent=ranked.length+' metric'+(ranked.length!==1?'s':'');
+
+  updateCompareMetricUI();
+  renderRiskGraph(p);
+  renderRankedMetrics(p,ranked);
+  renderSymptomInsights(p);
+}
+
+function toggleAddMetricMenu(){
+  var menu=document.getElementById('add-metric-menu');
+  menu.style.display=menu.style.display==='none'||!menu.style.display?'block':'none';
+}
+
+function toggleOverlay(key){
+  var idx=overlayMetrics.indexOf(key);
+  if(idx>=0)overlayMetrics.splice(idx,1);
+  else overlayMetrics.push(key);
+  renderDetailPage(currentDetailPatient);
+}
+
+function renderOverlayChips(){
+  var chips=document.getElementById('overlay-chips');
+  if(!chips)return;
+  chips.innerHTML=overlayMetrics.map(function(k){
+    return '<span class="overlay-chip" onclick="toggleOverlay(\''+k+'\')">'+metricLabels[k]+' ×</span>';
+  }).join('');
+}
+
+
+function buildDynamicRiskSeries(p){
+  var base = p.riskLevel==='critical' ? [p.riskScore-18,p.riskScore-9,p.riskScore-15,p.riskScore-7,p.riskScore-11,p.riskScore-4,p.riskScore] :
+             p.riskLevel==='high' ? [p.riskScore-10,p.riskScore-6,p.riskScore-8,p.riskScore-4,p.riskScore-5,p.riskScore-2,p.riskScore] :
+             p.riskLevel==='stable' ? [p.riskScore+1,p.riskScore,p.riskScore+1,p.riskScore,p.riskScore,p.riskScore-1,p.riskScore] :
+             [p.riskScore-6,p.riskScore-4,p.riskScore-5,p.riskScore-2,p.riskScore-3,p.riskScore-1,p.riskScore];
+  return base;
+}
+function getTopDriversAtPoint(p, idx){
+  var ranked=getRankedMetrics(p).map(function(m){
+    var s=getDetailSlice(m.vals); var v=s[Math.min(idx,s.length-1)];
+    var norm=clinicalNormal[m.key]||[0,1]; var mid=(norm[0]+norm[1])/2; var range=((norm[1]-norm[0])/2)||1;
+    var pointDev=Math.abs(v-mid)/range;
+    return {label:m.label, value:v, dev:pointDev, key:m.key};
+  }).sort(function(a,b){return b.dev-a.dev;});
+  var behavior=getBehavioralBins(p);
+  var extra=[];
+  if(behavior.medication[Math.min(idx,behavior.medication.length-1)]==='missed') extra.push({label:'Missed meds', value:'context', dev:99, key:'meds'});
+  return extra.concat(ranked).slice(0,4);
+}
+function drawCompareMetricGraph(canvasId,p,keys){
+  var canvas=document.getElementById(canvasId); if(!canvas) return;
+  canvas.width=canvas.parentElement.offsetWidth||700; var H=180; canvas.height=H;
+  var ctx=canvas.getContext('2d'), W=canvas.width; ctx.clearRect(0,0,W,H);
+  var PAD={t:14,r:16,b:28,l:40}, gW=W-PAD.l-PAD.r, gH=H-PAD.t-PAD.b;
+  var risk=buildDynamicRiskSeries(p), slice=getDetailSlice(risk); var all=slice.slice();
+  keys.forEach(function(k){ var vals=k==='steps'||k==='sleep'?p.fitbit[k]:p.vitalstream[k]; if(vals) all=all.concat(getDetailSlice(vals)); });
+  var mn=Math.min.apply(null,all)-3, mx=Math.max.apply(null,all)+3, range=(mx-mn)||1;
+  function fy(v){return PAD.t+gH-((v-mn)/range)*gH;} function fx(i,len){return PAD.l+(i/(len-1||1))*gW;}
+  ctx.strokeStyle='#e2e8f0'; ctx.setLineDash([3,3]); for(var g=0;g<=4;g++){ var y=PAD.t+(g/4)*gH; ctx.beginPath(); ctx.moveTo(PAD.l,y); ctx.lineTo(PAD.l+gW,y); ctx.stroke(); } ctx.setLineDash([]);
+  ctx.strokeStyle='#0f172a'; ctx.lineWidth=2.2; ctx.beginPath(); slice.forEach(function(v,i){ i===0?ctx.moveTo(fx(i,slice.length),fy(v)):ctx.lineTo(fx(i,slice.length),fy(v));}); ctx.stroke();
+  var cols=['#7c3aed','#0891b2','#059669','#d97706'];
+  keys.forEach(function(k,oi){ var vals=k==='steps'||k==='sleep'?p.fitbit[k]:p.vitalstream[k]; if(!vals) return; var s=getDetailSlice(vals); ctx.strokeStyle=cols[oi%cols.length]; ctx.lineWidth=1.6; ctx.beginPath(); s.forEach(function(v,i){i===0?ctx.moveTo(fx(i,s.length),fy(v)):ctx.lineTo(fx(i,s.length),fy(v));}); ctx.stroke(); });
+  var labels=getWindowLabels(detailWindow, slice.length); ctx.fillStyle='#94a3b8'; ctx.font='9px DM Mono,monospace'; ctx.textAlign='center'; slice.forEach(function(v,i){ if(labels[i]) ctx.fillText(labels[i],fx(i,slice.length),H-6);}); ctx.textAlign='left';
+}
+
+// ─── RISK GRAPH (canvas) ──────────────────────────────────────────────────
+function renderRiskGraph(p){
+  renderOverlayChips();
+  var canvas=document.getElementById('d-risk-canvas');
+  if(!canvas)return;
+  var W=canvas.parentElement.offsetWidth||800;
+  canvas.width=W;
+  var H=180;
+  var ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+
+  var riskVals=buildDynamicRiskSeries(p);
+  var slice=getDetailSlice(riskVals);
+  var PAD={t:14,r:16,b:28,l:40};
+  var gW=W-PAD.l-PAD.r,gH=H-PAD.t-PAD.b;
+
+  // Collect all vals to determine Y range
+  var allVals=slice.slice();
+  overlayMetrics.forEach(function(k){
+    var vals=k==='steps'||k==='sleep'?p.fitbit[k]:p.vitalstream[k];
+    if(vals)getDetailSlice(vals).forEach(function(v){allVals.push(v);});
+  });
+  var mn=Math.max(0,Math.min.apply(null,allVals)-5),mx=Math.min(100,Math.max.apply(null,allVals)+5);
+  var range=mx-mn||1;
+  function fy(v){return PAD.t+gH-((v-mn)/range)*gH;}
+  function fx(i,len){return PAD.l+(i/(len-1||1))*gW;}
+
+  // Grid lines
+  ctx.strokeStyle='#e2e8f0';ctx.lineWidth=1;ctx.setLineDash([3,3]);
+  for(var g=0;g<=4;g++){
+    var yv=mn+(mx-mn)*(g/4);
+    var yl=fy(yv);
+    ctx.beginPath();ctx.moveTo(PAD.l,yl);ctx.lineTo(PAD.l+gW,yl);ctx.stroke();
+    ctx.fillStyle='#94a3b8';ctx.font='9px DM Mono,monospace';
+    ctx.fillText(Math.round(yv),4,yl+3);
+  }
+  ctx.setLineDash([]);
+
+  // Risk score line
+  var riskColor=statusColor[p.riskLevel];
+  ctx.strokeStyle=riskColor;ctx.lineWidth=2.5;
+  ctx.beginPath();
+  slice.forEach(function(v,i){i===0?ctx.moveTo(fx(i,slice.length),fy(v)):ctx.lineTo(fx(i,slice.length),fy(v));});
+  ctx.stroke();
+
+  // Area fill under risk line
+  ctx.fillStyle=riskColor+'18';
+  ctx.beginPath();
+  ctx.moveTo(fx(0,slice.length),fy(slice[0]));
+  slice.forEach(function(v,i){ctx.lineTo(fx(i,slice.length),fy(v));});
+  ctx.lineTo(fx(slice.length-1,slice.length),fy(mn));
+  ctx.lineTo(fx(0,slice.length),fy(mn));
+  ctx.closePath();ctx.fill();
+
+  // Overlay metrics
+  var overlayColors=['#7c3aed','#0891b2','#059669','#d97706','#db2777'];
+  overlayMetrics.forEach(function(k,oi){
+    var vals=k==='steps'||k==='sleep'?p.fitbit[k]:p.vitalstream[k];
+    if(!vals)return;
+    var s=getDetailSlice(vals);
+    var col=overlayColors[oi%overlayColors.length];
+    ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.setLineDash([4,2]);
+    ctx.beginPath();
+    s.forEach(function(v,i){i===0?ctx.moveTo(fx(i,s.length),fy(v)):ctx.lineTo(fx(i,s.length),fy(v));});
+    ctx.stroke();ctx.setLineDash([]);
+  });
+
+  // X axis labels
+  var labels=getWindowLabels(detailWindow, slice.length);
+  ctx.fillStyle='#94a3b8';ctx.font='9px DM Mono,monospace';ctx.textAlign='center';
+  slice.forEach(function(v,i){ if(labels[i]) ctx.fillText(labels[i],fx(i,slice.length),H-6); });
+  ctx.textAlign='left';
+
+  // Hover interaction
+  canvas.onmousemove=function(e){
+    var rect=canvas.getBoundingClientRect();
+    var mx2=(e.clientX-rect.left)/rect.width*W;
+    var idx=Math.round((mx2-PAD.l)/gW*(slice.length-1));
+    idx=Math.max(0,Math.min(slice.length-1,idx));
+    var htt=document.getElementById('d-risk-hover');
+    var x=fx(idx,slice.length),y=fy(slice[idx]);
+    var pointLabel=getHoverLabel(detailWindow, idx, slice.length);
+    var drivers=getTopDriversAtPoint(p, idx);
+    var html='<div class="ght-title">'+pointLabel+'</div>'+
+      '<div class="ght-row"><span class="ght-label">Risk score</span><span class="ght-val" style="color:'+riskColor+'">'+slice[idx]+'</span></div>'+
+      '<div class="ght-section-label">Top contributors</div>'+drivers.map(function(d){ return '<div class=\"ght-row\"><span class=\"ght-label\">'+d.label+'</span><span class=\"ght-val\">'+(d.value==='context'?'':'')+'</span></div>'; }).join('');
+    overlayMetrics.forEach(function(k,oi){
+      var vals=k==='steps'||k==='sleep'?p.fitbit[k]:p.vitalstream[k];
+      if(!vals)return;
+      var s=getDetailSlice(vals);
+      var v=s[Math.min(idx,s.length-1)];
+      html+='<div class="ght-row"><span class="ght-label">'+metricLabels[k]+'</span><span class="ght-val">'+formatValue(k,v)+'</span></div>';
+    });
+    htt.innerHTML=html;
+    htt.style.left=Math.min(x+10,W-170)+'px';
+    htt.style.top=Math.max(y-40,4)+'px';
+    htt.classList.add('visible');
+    // Update hover info cards
+    var hiPoint=document.getElementById('hi-point');
+    var hiRisk=document.getElementById('hi-risk');
+    var hiDriver=document.getElementById('hi-driver');
+    if(hiPoint)hiPoint.textContent=pointLabel;
+    if(hiRisk){hiRisk.textContent=slice[idx];hiRisk.style.color=riskColor;}
+    if(hiDriver){ var ds=getTopDriversAtPoint(p, idx).map(function(d){return d.label;}).slice(0,2); hiDriver.textContent=ds.join(' · ')||'—'; }
+    // crosshair dot
+    ctx.clearRect(0,0,W,H);
+    renderRiskGraphStatic(p,slice,riskColor,PAD,gW,gH,mn,mx,range,W,H,ctx);
+    ctx.fillStyle=riskColor;ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill();
+  };
+  canvas.onmouseleave=function(){
+    document.getElementById('d-risk-hover').classList.remove('visible');
+    ctx.clearRect(0,0,W,H);
+    renderRiskGraphStatic(p,slice,riskColor,PAD,gW,gH,mn,mx,range,W,H,ctx);
+  };
+}
+
+function renderRiskGraphStatic(p,slice,riskColor,PAD,gW,gH,mn,mx,range,W,H,ctx){
+  function fy(v){return PAD.t+gH-((v-mn)/range)*gH;}
+  function fx(i,len){return PAD.l+(i/(len-1||1))*gW;}
+  ctx.strokeStyle='#e2e8f0';ctx.lineWidth=1;ctx.setLineDash([3,3]);
+  for(var g=0;g<=4;g++){var yv=mn+(mx-mn)*(g/4),yl=fy(yv);ctx.beginPath();ctx.moveTo(PAD.l,yl);ctx.lineTo(PAD.l+gW,yl);ctx.stroke();ctx.fillStyle='#94a3b8';ctx.font='9px DM Mono,monospace';ctx.fillText(Math.round(yv),4,yl+3);}
+  ctx.setLineDash([]);
+  ctx.strokeStyle=riskColor;ctx.lineWidth=2.5;
+  ctx.beginPath();slice.forEach(function(v,i){i===0?ctx.moveTo(fx(i,slice.length),fy(v)):ctx.lineTo(fx(i,slice.length),fy(v));});ctx.stroke();
+  ctx.fillStyle=riskColor+'18';ctx.beginPath();ctx.moveTo(fx(0,slice.length),fy(slice[0]));slice.forEach(function(v,i){ctx.lineTo(fx(i,slice.length),fy(v));});ctx.lineTo(fx(slice.length-1,slice.length),fy(mn));ctx.lineTo(fx(0,slice.length),fy(mn));ctx.closePath();ctx.fill();
+  var overlayColors=['#7c3aed','#0891b2','#059669','#d97706','#db2777'];
+  overlayMetrics.forEach(function(k,oi){var vals=k==='steps'||k==='sleep'?p.fitbit[k]:p.vitalstream[k];if(!vals)return;var s=getDetailSlice(vals);var col=overlayColors[oi%overlayColors.length];ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.setLineDash([4,2]);ctx.beginPath();s.forEach(function(v,i){i===0?ctx.moveTo(fx(i,s.length),fy(v)):ctx.lineTo(fx(i,s.length),fy(v));});ctx.stroke();ctx.setLineDash([]);});
+  var labels=getWindowLabels(detailWindow, slice.length);
+  ctx.fillStyle='#94a3b8';ctx.font='9px DM Mono,monospace';ctx.textAlign='center';
+  slice.forEach(function(v,i){ if(labels[i]) ctx.fillText(labels[i],fx(i,slice.length),H-6); });ctx.textAlign='left';
+}
+
+// ─── ALERT STRIP ─────────────────────────────────────────────────────────────
+function renderAlertStrip(p){}
+
+// ─── RANKED METRICS (replaces old metric panels grid) ───────────────────────
+function renderRankedMetrics(p, ranked){
+  var container=document.getElementById('d-ranked-metrics');
+  if(!container)return;
+  container.innerHTML='';
+
+  ranked.forEach(function(m){
+    var color=statusColor[m.status];
+    var isActive=overlayMetrics.indexOf(m.key)>=0;
+    var deltaNum=m.current-m.baseline;
+    var deltaStr=(deltaNum>=0?'+':'')+(m.key==='sleep'||m.key==='co'?deltaNum.toFixed(1):Math.round(deltaNum));
+    var deltaColor=deltaNum>0?statusColor.high:deltaNum<0?statusColor.stable:'var(--text3)';
+    var sym=m.dir==='up'?'▲':m.dir==='down'?'▼':'■';
+
+    var card=document.createElement('div');
+    card.className='ranked-metric-card';
+    card.innerHTML=
+      '<div class="rmc-header">'+
+        '<div>'+
+          '<div class="rmc-title-row">'+
+            '<span class="rmc-name">'+m.label+'</span>'+
+            '<span class="rmc-status-badge" style="background:'+color+'15;color:'+color+';border:1px solid '+color+'30">'+m.status+'</span>'+
+            '<span class="rmc-trend-symbol" style="color:'+color+'">'+sym+'</span>'+
+          '</div>'+
+          '<div class="rmc-current">Current: <strong>'+formatValue(m.key,m.current)+' '+m.unit+'</strong> &nbsp;|&nbsp; Source: '+m.source+'</div>'+
+        '</div>'+
+        '<button class="rmc-compare-btn'+(isActive?' active':'')+'" onclick="toggleOverlay(\''+m.key+'\')">'+(isActive?'✓ Showing':'Show with risk')+'</button>'+
+      '</div>'+
+      '<div class="contribution-bar-wrap">'+
+        '<div class="contribution-bar-label"><span>Contribution to risk score</span><span style="font-weight:700;color:'+color+'">'+m.contrib+'</span></div>'+
+        '<div class="contribution-bar-track"><div class="contribution-bar-fill" style="width:'+m.contrib+'%;background:'+color+'"></div></div>'+
+      '</div>'+
+      '<canvas id="rmc-canvas-'+m.key+'" height="80" style="width:100%;margin-top:2px"></canvas>'+
+      '<div class="rmc-stats">'+
+        '<div class="rmc-stat-item"><div class="rmc-stat-label">Min</div><div class="rmc-stat-val">'+formatValue(m.key,m.mn)+'</div></div>'+
+        '<div class="rmc-stat-item"><div class="rmc-stat-label">Max</div><div class="rmc-stat-val">'+formatValue(m.key,m.mx)+'</div></div>'+
+        '<div class="rmc-stat-item"><div class="rmc-stat-label">Avg</div><div class="rmc-stat-val">'+formatValue(m.key,parseFloat(m.av))+'</div></div>'+
+        '<div class="rmc-stat-item"><div class="rmc-stat-label">vs Reference</div><div class="rmc-stat-val" style="color:'+deltaColor+'">'+deltaStr+'</div></div>'+
+      '</div>';
+    container.appendChild(card);
+
+    // Draw sparkline
+    setTimeout((function(key,vals){
+      return function(){
+        var c=document.getElementById('rmc-canvas-'+key);
+        if(!c)return;
+        c.width=c.parentElement.offsetWidth||380;
+        drawRankedSparkline(vals,key,c);
+      };
+    })(m.key,m.vals),30);
+  });
+}
+
+function drawRankedSparkline(vals,key,canvas){
+  var ctx=canvas.getContext('2d');
+  var W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  var slice=getDetailSlice(vals);
+  var norm=clinicalNormal[key]||[null,null];
+  var allV=slice.concat(norm.filter(function(v){return v!==null;}));
+  var mn=Math.min.apply(null,allV)*0.95,mx=Math.max.apply(null,allV)*1.05;
+  var range=mx-mn||1;
+  var PAD={t:6,r:8,b:14,l:28};
+  var gW=W-PAD.l-PAD.r,gH=H-PAD.t-PAD.b;
+  function fy(v){return PAD.t+gH-((v-mn)/range)*gH;}
+  function fx(i){return PAD.l+(i/(slice.length-1||1))*gW;}
+  // Y labels
+  ctx.fillStyle='#94a3b8';ctx.font='7px DM Mono,monospace';ctx.textAlign='right';
+  [mn,mx].forEach(function(v){ctx.fillText(key==='sleep'||key==='co'?v.toFixed(1):Math.round(v),PAD.l-3,fy(v)+3);});
+  ctx.textAlign='left';
+  // Normal band
+  if(norm[0]!==null&&norm[1]!==null){
+    ctx.fillStyle='rgba(37,99,235,0.07)';
+    var by1=fy(norm[1]),by2=fy(norm[0]);
+    ctx.fillRect(PAD.l,by1,gW,by2-by1);
+    ctx.strokeStyle='rgba(37,99,235,0.18)';ctx.lineWidth=1;ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(PAD.l,by1);ctx.lineTo(PAD.l+gW,by1);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(PAD.l,by2);ctx.lineTo(PAD.l+gW,by2);ctx.stroke();
+  }
+  // Last visit line
+  var lv=stableBaseline(vals);
+  ctx.strokeStyle='#94a3b8';ctx.lineWidth=1.5;ctx.setLineDash([4,3]);
+  ctx.beginPath();ctx.moveTo(PAD.l,fy(lv));ctx.lineTo(PAD.l+gW,fy(lv));ctx.stroke();
+  ctx.setLineDash([]);
+  // Trend line
+  var status=getStatus(vals,key);
+  var lineColor=statusColor[status]||'#0f172a';
+  ctx.strokeStyle=lineColor;ctx.lineWidth=2;
+  ctx.beginPath();slice.forEach(function(v,i){i===0?ctx.moveTo(fx(i),fy(v)):ctx.lineTo(fx(i),fy(v));});ctx.stroke();
+  // Area fill
+  ctx.fillStyle=lineColor+'12';
+  ctx.beginPath();ctx.moveTo(fx(0),fy(slice[0]));
+  slice.forEach(function(v,i){ctx.lineTo(fx(i),fy(v));});
+  ctx.lineTo(fx(slice.length-1),fy(mn));ctx.lineTo(fx(0),fy(mn));ctx.closePath();ctx.fill();
+  // X axis labels
+  ctx.fillStyle='#94a3b8';ctx.font='7px DM Mono,monospace';ctx.textAlign='center';
+  if(slice.length>1){ctx.fillText('start',fx(0),H-2);ctx.fillText('now',fx(slice.length-1),H-2);}
+  ctx.textAlign='left';
+}
+
+
+function showComparePage(){
+  if(!currentDetailPatient) return;
+  document.getElementById('page-detail').style.display='none';
+  document.getElementById('page-landing').style.display='none';
+  document.getElementById('page-compare').style.display='block';
+  renderComparePage(currentDetailPatient);
+  window.scrollTo(0,0);
+}
+function renderComparePage(p){
+  document.getElementById('c-name').textContent=p.name; document.getElementById('c-id').textContent=p.id; document.getElementById('c-ward').textContent=p.ward;
+  drawCompareMetricGraph('c-risk-canvas', p, []);
+  drawCompareMetricGraph('c-metric-canvas', p, overlayMetrics.length?overlayMetrics:[getRankedMetrics(p)[0].key]);
+  var pills=document.getElementById('c-compare-pills'); if(pills){ pills.innerHTML=(overlayMetrics.length?overlayMetrics:[getRankedMetrics(p)[0].key]).map(function(k){ return '<span class="compare-pill">'+metricLabels[k]+'</span>'; }).join(''); }
+  var drivers=getTopDriversAtPoint(p, getDetailSlice(buildDynamicRiskSeries(p)).length-1);
+  var dl=document.getElementById('c-driver-list'); if(dl){ dl.innerHTML=drivers.map(function(d){ return '<span class="compact-driver-pill">'+d.label+'</span>'; }).join(''); }
+  var active=(p.symptoms||[]).map(function(s){ var sl=getDetailDiscreteSlice(s.scores); var sev=getSymptomSeverity(Math.max.apply(null,sl.length?sl:[0])||0); return {name:s.name, sev:sev}; }).filter(function(x){return x.sev!=='none';});
+  var sl=document.getElementById('c-symptom-list'); if(sl){ sl.innerHTML=active.map(function(x){ return '<div class="symptom-summary-item"><div class="symptom-summary-name">'+x.name+'</div><div class="symptom-summary-severity">'+x.sev+'</div></div>'; }).join(''); }
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+updateSourceSummary();
+updateTooltipModeUI();
+render();
+</script>
+</body>
+</html>
