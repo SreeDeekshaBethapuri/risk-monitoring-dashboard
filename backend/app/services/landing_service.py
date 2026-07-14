@@ -8,19 +8,7 @@ from app.schemas.dashboard import (
     PatientLandingRow,
 )
 from app.services.dashboard_windows import WINDOW_DURATIONS, WINDOW_KEY_MAP
-
-# risk_score is stored as a 0-1 fraction. These cut points reproduce the
-# prototype's 5-tier risk vocabulary (critical/high/mild/low/stable),
-# whose sample data used a 0-100 display scale — thresholds below are
-# that same shape scaled to 0-1. Adjust here once a real risk model
-# defines its own bucketing.
-RISK_LEVEL_THRESHOLDS: list[tuple[str, float]] = [
-    ("critical", 0.85),
-    ("high", 0.60),
-    ("mild", 0.30),
-    ("low", 0.15),
-]
-RISK_LEVEL_ORDER: dict[str, int] = {"critical": 0, "high": 1, "mild": 2, "low": 3, "stable": 4}
+from app.services.risk_levels import RISK_LEVEL_ORDER, risk_level_from_score
 
 VITALSTREAM_METRIC_KEYS = {"hr", "sys_bp", "dia_bp", "map", "rr", "co"}
 FITBIT_METRIC_KEYS = {"steps", "sleep_hours"}
@@ -41,15 +29,6 @@ ROLE_ACTIONS: dict[str, ActionFlags] = {
         can_view_data_status=True,
     ),
 }
-
-
-def _risk_level_from_score(risk_score: float | None) -> str | None:
-    if risk_score is None:
-        return None
-    for level, threshold in RISK_LEVEL_THRESHOLDS:
-        if risk_score >= threshold:
-            return level
-    return "stable"
 
 
 def _source_status(metric_latest: dict, symptom_score: float | None) -> dict[str, str]:
@@ -150,7 +129,7 @@ def get_landing_data(
         ack_comment,
     ) in rows:
         risk_score_f = float(risk_score) if risk_score is not None else None
-        risk_level = _risk_level_from_score(risk_score_f)
+        risk_level = risk_level_from_score(risk_score_f)
 
         if risk != "all" and risk_level != risk:
             continue
