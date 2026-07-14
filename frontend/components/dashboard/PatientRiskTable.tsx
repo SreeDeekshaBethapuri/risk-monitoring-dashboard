@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { fetchHover } from "@/lib/dashboardApi";
-import type { HoverResponse, MetricKey, PatientLandingRow, PopupMode, WindowKey } from "@/types/dashboard";
+import type { HoverResponse, MetricKey, PatientLandingRow, PopupMode, Role, WindowKey } from "@/types/dashboard";
 import { MetricTooltip } from "./MetricTooltip";
 import { PatientRiskRow } from "./PatientRiskRow";
 
 interface PatientRiskTableProps {
   patients: PatientLandingRow[];
   windowKey: WindowKey;
+  role: Role;
   popupMode: PopupMode;
 }
 
@@ -22,7 +23,7 @@ interface ActiveTooltip {
 const HOVER_OPEN_DELAY_MS = 120;
 const HOVER_CLOSE_DELAY_MS = 150;
 
-export function PatientRiskTable({ patients, windowKey, popupMode }: PatientRiskTableProps) {
+export function PatientRiskTable({ patients, windowKey, role, popupMode }: PatientRiskTableProps) {
   const [active, setActive] = useState<ActiveTooltip | null>(null);
   const [hoverData, setHoverData] = useState<HoverResponse | null>(null);
   const [hoverLoading, setHoverLoading] = useState(false);
@@ -160,6 +161,8 @@ export function PatientRiskTable({ patients, windowKey, popupMode }: PatientRisk
               <PatientRiskRow
                 key={patient.patient_device_id}
                 patient={patient}
+                role={role}
+                windowKey={windowKey}
                 getHandlers={(metricKey) => getHandlers(patient.patient_device_id, metricKey)}
               />
             ))}

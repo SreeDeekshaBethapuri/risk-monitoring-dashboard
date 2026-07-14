@@ -102,7 +102,7 @@ export default function DashboardPage() {
         ) : data && patients.length === 0 ? (
           <div className="rmd-state-banner">{data.message}</div>
         ) : (
-          <PatientRiskTable patients={patients} windowKey={windowKey} popupMode={popupMode} />
+          <PatientRiskTable patients={patients} windowKey={windowKey} role={role} popupMode={popupMode} />
         )}
       </div>
     </div>

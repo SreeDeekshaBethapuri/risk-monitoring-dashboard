@@ -1,4 +1,4 @@
-import { RISK_COLOR_VAR, TREND_SYMBOL, type MetricKey, type PatientLandingRow } from "@/types/dashboard";
+import { RISK_COLOR_VAR, TREND_SYMBOL, type MetricKey, type PatientLandingRow, type Role, type WindowKey } from "@/types/dashboard";
 import { ActivityMetricCell } from "./ActivityMetricCell";
 import { MetricCell } from "./MetricCell";
 import { RoleActionCell } from "./RoleActionCell";
@@ -12,6 +12,8 @@ type CellHandlers = {
 
 interface PatientRiskRowProps {
   patient: PatientLandingRow;
+  role: Role;
+  windowKey: WindowKey;
   getHandlers: (metricKey: MetricKey) => CellHandlers;
 }
 
@@ -24,7 +26,7 @@ function freshness(seconds: number | null): { className: string; label: string }
   return { className: "freshness-dot old", label: `Updated ${Math.round(mins / 60)} hr ago` };
 }
 
-export function PatientRiskRow({ patient, getHandlers }: PatientRiskRowProps) {
+export function PatientRiskRow({ patient, role, windowKey, getHandlers }: PatientRiskRowProps) {
   const riskColor = patient.risk_level ? RISK_COLOR_VAR[patient.risk_level] ?? "var(--rmd-text3)" : "var(--rmd-text3)";
   const displayScore = patient.risk_score != null ? Math.round(patient.risk_score * 100) : null;
   const fresh = freshness(patient.data_freshness.anchor_age_seconds);
@@ -108,7 +110,7 @@ export function PatientRiskRow({ patient, getHandlers }: PatientRiskRowProps) {
 
       <SymptomBucketCell summary={patient.symptom_summary} items={patient.symptom_items} />
 
-      <RoleActionCell patient={patient} />
+      <RoleActionCell patient={patient} role={role} windowKey={windowKey} />
     </tr>
   );
 }

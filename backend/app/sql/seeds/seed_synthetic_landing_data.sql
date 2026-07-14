@@ -38,12 +38,15 @@ CROSS JOIN generate_series(0, 336, 6) AS hours_ago(h)
 WHERE pd.patient_label LIKE 'Synthetic Patient %';
 
 -- Symptom facts: one synthetic survey response per day per symptom,
--- for the last 14 days.
+-- for the last 14 days. symptom_score is an integer 1-5 severity
+-- rating (1=none/minimal ... 5=severe) — see
+-- derived.symptom_severity() (080_metric_display_helpers.sql,
+-- thresholds updated in 093) for how this scale is classified.
 INSERT INTO derived.symptom_facts (patient_device_id, symptom_key, symptom_score, observed_at)
 SELECT
     pd.patient_device_id,
     sk.symptom_key,
-    round((random() * 10)::numeric, 1) AS symptom_score,
+    (floor(random() * 5) + 1)::int AS symptom_score,
     now() - (days_ago.d || ' days')::interval AS observed_at
 FROM app.patient_devices pd
 CROSS JOIN (

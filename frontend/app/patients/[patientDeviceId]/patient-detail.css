@@ -1,0 +1,1605 @@
+/* Adapted from prototype/final-one-this-time.html's detail-page classes.
+   Scoped under .rmd-patient-detail — independent from dashboard.css
+   (the two pages never render together), same design tokens. */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+
+.rmd-patient-detail {
+  --rmd-bg: #f0f4f8;
+  --rmd-surface: #ffffff;
+  --rmd-surface2: #f8fafc;
+  --rmd-border: #e2e8f0;
+  --rmd-border2: #dbe4ee;
+  --rmd-text: #0f172a;
+  --rmd-text2: #475569;
+  --rmd-text3: #94a3b8;
+  --rmd-blue: #2563eb;
+  --rmd-blue-light: #eff4ff;
+  --rmd-blue-mid: #bfdbfe;
+  --rmd-critical: #E24B4A;
+  --rmd-high: #EF9F27;
+  --rmd-mild: #FAC775;
+  --rmd-low: #97C459;
+  --rmd-stable: #1D9E75;
+  --rmd-shadow: 0 2px 12px rgba(15, 23, 42, .07);
+  --rmd-shadow-lg: 0 12px 36px rgba(15, 23, 42, .13);
+  --rmd-radius: 16px;
+  --rmd-radius-sm: 10px;
+  --rmd-radius-xs: 8px;
+  --rmd-font: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --rmd-mono: 'DM Mono', monospace;
+
+  /* Signal Explorer layout tokens — centralized here (not scattered
+     as inline pixel values in JSX) per component. */
+  --se-lane-height: 96px;
+  --se-lane-gap: 14px;
+  --se-chart-pad-x: 8px;
+  --se-toolbar-gap: 10px;
+  --se-axis-label-width: 34px;
+
+  font-family: var(--rmd-font);
+  background: var(--rmd-bg);
+  color: var(--rmd-text);
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+.rmd-patient-detail * {
+  box-sizing: border-box;
+}
+
+.rmd-patient-detail .page-shell {
+  min-height: 100vh;
+  padding: 14px 24px 16px;
+  max-width: 1500px;
+  margin: 0 auto;
+}
+
+/* ── STATE BANNERS ── */
+.rmd-patient-detail .rmd-state-banner {
+  background: var(--rmd-surface);
+  border: 1px solid var(--rmd-border);
+  border-radius: var(--rmd-radius);
+  box-shadow: var(--rmd-shadow);
+  padding: 32px 24px;
+  text-align: center;
+  color: var(--rmd-text2);
+  font-size: 13px;
+}
+
+.rmd-patient-detail .rmd-state-error {
+  border-color: var(--rmd-critical);
+  color: var(--rmd-critical);
+}
+
+.rmd-patient-detail .rmd-state-detail {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--rmd-text3);
+}
+
+/* ── HEADER CARD: patient identity row + tabs row, one composed unit ── */
+.rmd-patient-detail .detail-header-card {
+  background: var(--rmd-surface);
+  border: 1px solid var(--rmd-border);
+  border-radius: var(--rmd-radius);
+  box-shadow: var(--rmd-shadow);
+  margin-bottom: 6px;
+  overflow: hidden;
+}
+
+.rmd-patient-detail .detail-topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 14px;
+}
+
+.rmd-patient-detail .back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rmd-text2);
+  background: var(--rmd-surface);
+  border: 1px solid var(--rmd-border2);
+  border-radius: 10px;
+  padding: 6px 11px;
+  cursor: pointer;
+  text-decoration: none;
+  flex: 0 0 auto;
+}
+
+.rmd-patient-detail .back-btn:hover {
+  background: var(--rmd-blue-light);
+  color: var(--rmd-blue);
+  border-color: var(--rmd-blue-mid);
+}
+
+.rmd-patient-detail .topbar-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--rmd-border);
+  flex: 0 0 auto;
+}
+
+.rmd-patient-detail .detail-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--rmd-text);
+}
+
+.rmd-patient-detail .detail-id {
+  font-size: 12px;
+  color: var(--rmd-text3);
+  font-family: var(--rmd-mono);
+}
+
+.rmd-patient-detail .detail-ward {
+  font-size: 12px;
+  color: var(--rmd-text2);
+  background: var(--rmd-surface2);
+  border: 1px solid var(--rmd-border);
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+
+.rmd-patient-detail .topbar-freshness {
+  font-size: 11px;
+  color: var(--rmd-text3);
+  white-space: nowrap;
+  margin-left: 2px;
+}
+
+/* ── CONTROL BAR (reuses dashboard's pill/time-pill visual language) ── */
+.rmd-patient-detail .control-bar {
+  background: var(--rmd-surface);
+  border: 1px solid var(--rmd-border);
+  border-radius: 16px;
+  box-shadow: var(--rmd-shadow);
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.rmd-patient-detail .cb-section {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 5px;
+  flex: 0 0 auto;
+}
+
+.rmd-patient-detail .cb-divider {
+  width: 1px;
+  height: 26px;
+  background: var(--rmd-border);
+  flex: 0 0 auto;
+  margin: 0 2px;
+}
+
+.rmd-patient-detail .cb-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--rmd-text3);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.rmd-patient-detail .time-pills {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.rmd-patient-detail .time-pill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--rmd-border);
+  background: var(--rmd-surface2);
+  color: var(--rmd-text2);
+  cursor: pointer;
+  transition: all .15s;
+  font-family: var(--rmd-font);
+}
+
+.rmd-patient-detail .time-pill:hover {
+  border-color: var(--rmd-blue-mid);
+  color: var(--rmd-blue);
+}
+
+.rmd-patient-detail .time-pill.active {
+  background: var(--rmd-blue);
+  border-color: var(--rmd-blue);
+  color: #fff;
+}
+
+.rmd-patient-detail .pill {
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  border: 1px solid var(--rmd-border2);
+  cursor: pointer;
+  background: var(--rmd-surface);
+  color: var(--rmd-text2);
+  font-family: var(--rmd-font);
+  transition: all .15s;
+}
+
+.rmd-patient-detail .pill:hover {
+  background: var(--rmd-surface2);
+}
+
+.rmd-patient-detail .pill.active {
+  background: var(--rmd-blue-light);
+  color: var(--rmd-text);
+  border-color: var(--rmd-blue-mid);
+}
+
+/* ── RISK STORY CARD ── */
+.rmd-patient-detail .risk-story-card {
+  background: var(--rmd-surface);
+  border: 1px solid var(--rmd-border);
+  border-radius: var(--rmd-radius);
+  padding: 12px 16px;
+  margin-bottom: 6px;
+  box-shadow: var(--rmd-shadow);
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.rmd-patient-detail .risk-story-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 0 0 auto;
+}
+
+.rmd-patient-detail .risk-story-score {
+  font-size: 28px;
+  font-weight: 700;
+  font-family: var(--rmd-mono);
+  line-height: 1;
+}
+
+.rmd-patient-detail .risk-story-meta-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--rmd-text3);
+  margin-bottom: 3px;
+}
+
+.rmd-patient-detail .risk-story-level {
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.rmd-patient-detail .risk-story-caption {
+  font-size: 11px;
+  color: var(--rmd-text3);
+  margin-top: 3px;
+}
+
+.rmd-patient-detail .kpi-mini-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+  flex: 1;
+  min-width: 360px;
+}
+
+.rmd-patient-detail .kpi-mini {
+  background: var(--rmd-surface2);
+  border: 1px solid var(--rmd-border);
+  border-radius: var(--rmd-radius-sm);
+  padding: 6px 10px;
+}
+
+.rmd-patient-detail .kpi-mini-label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--rmd-text3);
+  margin-bottom: 3px;
+}
+
+.rmd-patient-detail .kpi-mini-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--rmd-text);
+}
+
+/* ── TWO-COLUMN LAYOUT ──
+   One bounded-height rule, defined once, shared by every tab that uses
+   this grid (Overview's detail-two-col and Signals' signals-two-col
+   both get it): height = viewport minus the fixed header stack above
+   it (control bar + header card/tabs, plus a little breathing room).
+   This is a CSS approximation, not a JS-measured exact fit, but it's
+   the ONE place that decides the grid's height — nothing here should
+   grow past it (a flex:1/min-height combo was tried and reintroduced
+   unbounded growth when the header stack was taller than expected;
+   reverted). Left column (graph) is a stable anchor with no internal
+   scroll; only the right column (selector/ranked-metric list) scrolls
+   internally — this keeps the page itself from ever needing to scroll
+   on desktop. */
+.rmd-patient-detail .detail-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  height: calc(100vh - 225px);
+  min-height: 420px;
+}
+
+.rmd-patient-detail .detail-left-col {
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.rmd-patient-detail .detail-right-col {
+  height: 100%;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 6px;
+}
+
+/* Signals tab: graph-first — only the column WIDTHS change (a
+   narrower, compact selector rail than Overview's ranked-metric
+   column). Height comes from .detail-two-col above, unmodified, so
+   there's exactly one height rule for this grid, not a per-tab one.
+   The right track is wrapped in minmax(0, ...) — without the 0 floor,
+   a grid item's default "automatic minimum size" (its own min-content
+   width, e.g. the unwrappable pill row) forces the track wider than
+   the clamp()'s max. */
+.rmd-patient-detail .signals-two-col {
+  grid-template-columns: minmax(0, 1fr) minmax(0, clamp(280px, 22vw, 360px));
+}
+
+@media (max-width: 1100px) {
+  .rmd-patient-detail .detail-two-col,
+  .rmd-patient-detail .signals-two-col {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  .rmd-patient-detail .detail-left-col,
+  .rmd-patient-detail .detail-right-col {
+    height: auto;
+    overflow: visible;
+  }
+}
+
+/* ── GRAPH CARD (fills the left column exactly; only ever rendered
+   inside .detail-left-col today) ── */
+.rmd-patient-detail .graph-card {
+  background: var(--rmd-surface);
+  border: 1px solid var(--rmd-border);
+  border-radius: var(--rmd-radius);
+  padding: 14px 16px;
+  box-shadow: var(--rmd-shadow);
+  margin-bottom: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.rmd-patient-detail .graph-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+}
+
+.rmd-patient-detail .graph-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--rmd-text);
+}
+
+.rmd-patient-detail .graph-card-sub {
+  font-size: 11px;
+  color: var(--rmd-text3);
+  margin-top: 2px;
+}
+
+.rmd-patient-detail .overlay-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.rmd-patient-detail .overlay-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--rmd-border2);
+  background: var(--rmd-surface2);
+  color: var(--rmd-text2);
+}
+
+.rmd-patient-detail .overlay-chip-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.rmd-patient-detail .risk-graph-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.rmd-patient-detail .risk-graph-svg-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding-left: 26px;
+}
+
+.rmd-patient-detail .risk-graph-yaxis {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 26px;
+  pointer-events: none;
+}
+
+.rmd-patient-detail .risk-graph-yaxis-label {
+  position: absolute;
+  left: 0;
+  transform: translateY(-50%);
+  font-size: 9px;
+  color: var(--rmd-text3);
+  white-space: nowrap;
+}
+
+.rmd-patient-detail .graph-hover-tooltip {
+  position: absolute;
+  background: var(--rmd-surface);
+  border: 1px solid var(--rmd-border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 11px;
+  pointer-events: none;
+  box-shadow: var(--rmd-shadow-lg);
+  z-index: 100;
+  min-width: 180px;
+  max-width: 240px;
+}
+
+.rmd-patient-detail .graph-hover-title {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--rmd-text2);
+  margin-bottom: 6px;
+}
+
+.rmd-patient-detail .graph-hover-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--rmd-text2);
+}
+
+.rmd-patient-detail .graph-hover-row + .graph-hover-row {
+  margin-top: 3px;
+}
+
+.rmd-patient-detail .graph-hover-drivers {
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--rmd-text3);
+}
+
+/* ── RANKED METRIC CARDS ── */
+.rmd-patient-detail .ranked-metric-card {
+  background: var(--rmd-surface);
+  border: 1px solid var(--rmd-border);
+  border-radius: var(--rmd-radius);
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  box-shadow: var(--rmd-shadow);
+  transition: box-shadow .15s;
+}
+
+.rmd-patient-detail .ranked-metric-card:hover {
+  box-shadow: var(--rmd-shadow-lg);
+}
+
+.rmd-patient-detail .rmc-top-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.rmd-patient-detail .rmc-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rmd-patient-detail .rmc-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--rmd-text);
+}
+
+.rmd-patient-detail .rmc-severity-pill {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  text-transform: capitalize;
+}
+
+.rmd-patient-detail .rmc-severity-pill.critical { background: #fff1f2; color: #be123c; }
+.rmd-patient-detail .rmc-severity-pill.high     { background: #fff7ed; color: #c2410c; }
+.rmd-patient-detail .rmc-severity-pill.mild     { background: #fffbeb; color: #b45309; }
+.rmd-patient-detail .rmc-severity-pill.low      { background: #f0fdf4; color: #15803d; }
+.rmd-patient-detail .rmc-severity-pill.stable   { background: #ecfdf5; color: #047857; }
+
+.rmd-patient-detail .rmc-trend-arrow {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.rmd-patient-detail .rmc-current-row {
+  font-size: 12px;
+  color: var(--rmd-text2);
+  margin-bottom: 8px;
+}
+
+.rmd-patient-detail .rmc-current-row strong {
+  color: var(--rmd-text);
+  font-family: var(--rmd-mono);
+  font-weight: 700;
+}
+
+.rmd-patient-detail .contribution-bar-wrap {
+  margin-bottom: 8px;
+}
+
+.rmd-patient-detail .rmc-graph-wrap {
+  background: var(--rmd-surface2);
+  border: 1px solid var(--rmd-border);
+  border-radius: var(--rmd-radius-sm);
+  padding: 8px 6px 4px;
+  margin-bottom: 4px;
+}
+
+.rmd-patient-detail .contribution-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--rmd-text3);
+  margin-bottom: 3px;
+}
+
+.rmd-patient-detail .contribution-bar-track {
+  height: 4px;
+  background: var(--rmd-border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.rmd-patient-detail .contribution-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width .3s;
+}
+
+.rmd-patient-detail .rmc-stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.rmd-patient-detail .rmc-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.rmd-patient-detail .rmc-stat-label {
+  font-size: 9px;
+  color: var(--rmd-text3);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.rmd-patient-detail .rmc-stat-value {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--rmd-text);
+  font-family: var(--rmd-mono);
+}
+
+.rmd-patient-detail .rmc-overlay-toggle {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--rmd-border2);
+  background: var(--rmd-surface);
+  color: var(--rmd-text2);
+  cursor: pointer;
+  font-family: var(--rmd-font);
+  transition: all .15s;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.rmd-patient-detail .rmc-overlay-toggle:hover {
+  background: var(--rmd-surface2);
+}
+
+.rmd-patient-detail .rmc-overlay-toggle.active {
+  background: var(--rmd-blue-light);
+  color: var(--rmd-blue);
+  border-color: var(--rmd-blue-mid);
+}
+
+.rmd-patient-detail .rmc-empty {
+  font-size: 11px;
+  color: var(--rmd-text3);
+  padding: 20px;
+  text-align: center;
+  background: var(--rmd-surface);
+  border: 1px solid var(--rmd-border);
+  border-radius: var(--rmd-radius);
+}
+
+/* ── SYMPTOM BURDEN ── */
+.rmd-patient-detail .symptom-unified-card {
+  background: var(--rmd-surface);
+  border: 1px solid var(--rmd-border);
+  border-radius: var(--rmd-radius);
+  padding: 16px 18px;
+  box-shadow: var(--rmd-shadow);
+}
+
+.rmd-patient-detail .symptom-unified-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.rmd-patient-detail .symptom-unified-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--rmd-text);
+}
+
+.rmd-patient-detail .symptom-unified-sub {
+  font-size: 11px;
+  color: var(--rmd-text3);
+  margin-top: 2px;
+}
+
+.rmd-patient-detail .symptom-unified-wrap {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.rmd-patient-detail .symptom-item-card {
+  border: 1px solid var(--rmd-border);
+  border-radius: var(--rmd-radius-sm);
+  padding: 10px 12px;
+  background: var(--rmd-surface2);
+}
+
+.rmd-patient-detail .symptom-item-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--rmd-text);
+}
+
+.rmd-patient-detail .symptom-item-category {
+  font-size: 9px;
+  color: var(--rmd-text3);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin-bottom: 6px;
+}
+
+.rmd-patient-detail .symptom-item-current {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+
+.rmd-patient-detail .symptom-item-current.severe { background: #fff1f2; color: #be123c; }
+.rmd-patient-detail .symptom-item-current.present { background: #fff7ed; color: #c2410c; }
+.rmd-patient-detail .symptom-item-current.low_none { background: #f0fdf4; color: #15803d; }
+
+.rmd-patient-detail .symptom-item-counts {
+  display: flex;
+  gap: 10px;
+  font-size: 10px;
+  color: var(--rmd-text2);
+}
+
+.rmd-patient-detail .symptom-unified-legend {
+  display: flex;
+  gap: 14px;
+  margin-top: 12px;
+  font-size: 10px;
+  color: var(--rmd-text2);
+}
+
+.rmd-patient-detail .legend-chip-mini {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  border: 1px solid;
+  margin-right: 4px;
+}
+
+/* ── TABS ── */
+.rmd-patient-detail .detail-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--rmd-surface2);
+  border-top: 1px solid var(--rmd-border);
+  padding: 5px 10px;
+}
+
+.rmd-patient-detail .detail-tab-btn {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 13px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--rmd-text2);
+  cursor: pointer;
+  font-family: var(--rmd-font);
+  transition: all .15s;
+}
+
+.rmd-patient-detail .detail-tab-btn:hover {
+  color: var(--rmd-text);
+}
+
+.rmd-patient-detail .detail-tab-btn.active {
+  background: var(--rmd-blue-light);
+  color: var(--rmd-blue);
+}
+
+/* ── PLACEHOLDER / DISABLED PANELS ── */
+.rmd-patient-detail .placeholder-panel {
+  background: var(--rmd-surface);
+  border: 1px dashed var(--rmd-border2);
+  border-radius: var(--rmd-radius);
+  padding: 28px 24px;
+  text-align: center;
+  color: var(--rmd-text3);
+  font-size: 12px;
+}
+
+.rmd-patient-detail .placeholder-panel-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--rmd-text2);
+  margin-bottom: 6px;
+}
+
+.rmd-patient-detail .role-actions-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.rmd-patient-detail .view-btn {
+  font-size: 11px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--rmd-border2);
+  background: var(--rmd-surface);
+  color: var(--rmd-text2);
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: var(--rmd-font);
+  transition: all .15s;
+  display: inline-block;
+  text-decoration: none;
+}
+
+.rmd-patient-detail .view-btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+/* ── SIGNALS TAB ── */
+.rmd-patient-detail .signal-empty-state {
+  height: 100%;
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  border: 1px dashed var(--rmd-border2);
+  border-radius: var(--rmd-radius-sm);
+  color: var(--rmd-text2);
+  background:
+    linear-gradient(to right, rgba(203, 213, 225, .18) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(203, 213, 225, .18) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.rmd-patient-detail .signal-empty-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--rmd-text);
+  margin-bottom: 6px;
+}
+
+.rmd-patient-detail .signal-empty-state p {
+  max-width: 380px;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.rmd-patient-detail .signal-limit-message {
+  font-size: 11px;
+  color: var(--rmd-high);
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: var(--rmd-radius-xs);
+  padding: 7px 10px;
+  margin-top: 8px;
+}
+
+.rmd-patient-detail .signal-metric-list {
+  margin-top: 8px;
+  flex: 1;
+}
+
+.rmd-patient-detail .signal-metric-group {
+  margin-bottom: 8px;
+}
+
+.rmd-patient-detail .signal-metric-group-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--rmd-text3);
+  margin: 6px 4px;
+}
+
+.rmd-patient-detail .signal-metric-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 7px;
+  border-radius: var(--rmd-radius-sm);
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.rmd-patient-detail .signal-metric-row:hover {
+  background: var(--rmd-surface2);
+}
+
+.rmd-patient-detail .signal-metric-row.selected {
+  background: var(--rmd-blue-light);
+  border-color: var(--rmd-blue-mid);
+}
+
+.rmd-patient-detail .signal-metric-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.rmd-patient-detail .signal-metric-left input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--rmd-blue);
+  flex: 0 0 auto;
+}
+
+.rmd-patient-detail .signal-metric-name {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rmd-text);
+}
+
+.rmd-patient-detail .signal-metric-key {
+  display: block;
+  font-size: 10px;
+  color: var(--rmd-text3);
+  font-family: var(--rmd-mono);
+  margin-top: 1px;
+}
+
+.rmd-patient-detail .signal-metric-unit {
+  font-size: 10px;
+  color: var(--rmd-text3);
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.rmd-patient-detail .signal-selector-footer {
+  border-top: 1px solid var(--rmd-border);
+  padding-top: 10px;
+  margin-top: 8px;
+}
+
+.rmd-patient-detail .signal-selector-footer .rmc-overlay-toggle {
+  width: 100%;
+  text-align: center;
+}
+
+.rmd-patient-detail .signal-selector-footer .rmc-overlay-toggle:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+/* ── SIGNAL EXPLORER (Signals tab upgrade) ──
+   Reuses .detail-two-col/.signals-two-col (layout), .graph-card,
+   .pill, .cb-section/.cb-label, .signal-metric-*, .rmc-empty,
+   .rmc-overlay-toggle, .signal-limit-message, .signal-empty-state,
+   .graph-hover-tooltip/.graph-hover-title/.graph-hover-row,
+   .rmd-state-banner as-is (all defined above, untouched) — only new
+   se-* classes are added here. */
+
+.rmd-patient-detail .se-graph-card {
+  padding-bottom: 10px;
+}
+
+.rmd-patient-detail .se-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Toolbar ── */
+.rmd-patient-detail .se-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--rmd-border);
+  flex: 0 0 auto;
+}
+
+.rmd-patient-detail .se-toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: var(--se-toolbar-gap);
+  flex-wrap: wrap;
+}
+
+.rmd-patient-detail .se-mode-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--rmd-blue);
+  background: var(--rmd-blue-light);
+  border: 1px solid var(--rmd-blue-mid);
+  border-radius: 999px;
+  padding: 3px 9px;
+  flex: 0 0 auto;
+}
+
+.rmd-patient-detail .se-range-description {
+  font-size: 12px;
+  color: var(--rmd-text2);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rmd-patient-detail .se-toolbar-spacer {
+  flex: 1 1 auto;
+}
+
+.rmd-patient-detail .se-select {
+  font-size: 12px;
+  font-family: var(--rmd-font);
+  color: var(--rmd-text);
+  background: var(--rmd-surface);
+  border: 1px solid var(--rmd-border2);
+  border-radius: var(--rmd-radius-xs);
+  padding: 5px 8px;
+}
+
+.rmd-patient-detail .se-resolution-readout {
+  font-size: 11px;
+  color: var(--rmd-text3);
+  font-family: var(--rmd-mono);
+}
+
+.rmd-patient-detail .se-custom-range-form,
+.rmd-patient-detail .se-anchor-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--rmd-surface2);
+  border: 1px solid var(--rmd-border2);
+  border-radius: var(--rmd-radius-sm);
+  padding: 10px;
+}
+
+.rmd-patient-detail .se-inline-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--rmd-text3);
+}
+
+.rmd-patient-detail .se-inline-field input {
+  font-family: var(--rmd-font);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--rmd-text);
+  border: 1px solid var(--rmd-border2);
+  border-radius: var(--rmd-radius-xs);
+  padding: 5px 8px;
+  background: var(--rmd-surface);
+}
+
+.rmd-patient-detail .se-field-error {
+  font-size: 11px;
+  color: var(--rmd-critical);
+  flex: 0 0 100%;
+}
+
+.rmd-patient-detail .se-warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rmd-patient-detail .se-warning-row {
+  font-size: 11px;
+  color: var(--rmd-high);
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: var(--rmd-radius-xs);
+  padding: 6px 9px;
+}
+
+/* ── Chart area / empty-state sizing ── */
+.rmd-patient-detail .se-chart-area {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.rmd-patient-detail .se-caption {
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--rmd-text3);
+  flex: 0 0 auto;
+}
+
+.rmd-patient-detail .se-caption strong {
+  color: var(--rmd-text2);
+}
+
+/* ── Loading / error status ── */
+.rmd-patient-detail .se-loading-overlay {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--rmd-text2);
+  background: var(--rmd-surface);
+  border: 1px solid var(--rmd-border2);
+  border-radius: 999px;
+  padding: 5px 11px;
+  box-shadow: var(--rmd-shadow);
+  z-index: 20;
+}
+
+.rmd-patient-detail .se-loading-spinner {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 2px solid var(--rmd-blue-mid);
+  border-top-color: var(--rmd-blue);
+  animation: se-spin .7s linear infinite;
+}
+
+@keyframes se-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.rmd-patient-detail .se-inline-error {
+  border: 1px solid var(--rmd-critical);
+  background: #fef2f2;
+  border-radius: var(--rmd-radius-sm);
+  padding: 8px 11px;
+  margin-bottom: 8px;
+  font-size: 11px;
+  color: var(--rmd-critical);
+}
+
+.rmd-patient-detail .se-inline-error .rmd-state-detail {
+  color: var(--rmd-critical);
+  opacity: .85;
+}
+
+/* ── Selector ── */
+.rmd-patient-detail .signal-explorer-selector {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.rmd-patient-detail .se-selector-search {
+  margin-bottom: 8px;
+}
+
+.rmd-patient-detail .se-search-input {
+  width: 100%;
+  font-family: var(--rmd-font);
+  font-size: 12px;
+  color: var(--rmd-text);
+  background: var(--rmd-surface2);
+  border: 1px solid var(--rmd-border2);
+  border-radius: var(--rmd-radius-sm);
+  padding: 7px 10px;
+}
+
+.rmd-patient-detail .se-search-input:focus-visible {
+  outline: 2px solid var(--rmd-blue);
+  outline-offset: 1px;
+}
+
+.rmd-patient-detail .se-selected-count {
+  margin-top: 8px;
+}
+
+.rmd-patient-detail .se-selected-signals {
+  border: 1px solid var(--rmd-blue-mid);
+  background: var(--rmd-blue-light);
+  border-radius: var(--rmd-radius-sm);
+  padding: 6px 8px;
+  margin-bottom: 8px;
+}
+
+.rmd-patient-detail .se-selected-signals-title {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--rmd-blue);
+  margin-bottom: 4px;
+}
+
+.rmd-patient-detail .se-selected-signal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 2px;
+  font-size: 12px;
+  color: var(--rmd-text);
+}
+
+.rmd-patient-detail .se-selected-signal-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rmd-patient-detail .se-selected-signal-group {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--rmd-text3);
+  text-transform: none;
+}
+
+.rmd-patient-detail .se-selected-signal-remove {
+  width: 16px;
+  height: 16px;
+  line-height: 14px;
+  border-radius: 999px;
+  border: 1px solid var(--rmd-blue-mid);
+  background: var(--rmd-surface);
+  color: var(--rmd-blue);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+  flex: 0 0 auto;
+}
+
+.rmd-patient-detail .se-selected-signal-remove:hover {
+  background: var(--rmd-critical);
+  border-color: var(--rmd-critical);
+  color: #fff;
+}
+
+.rmd-patient-detail .se-symptom-controls {
+  display: flex;
+  gap: 10px;
+  margin: 4px 4px 8px;
+}
+
+.rmd-patient-detail .se-symptom-control {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--rmd-text3);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.rmd-patient-detail .se-symptom-control input {
+  width: 64px;
+  font-family: var(--rmd-font);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--rmd-text);
+  border: 1px solid var(--rmd-border2);
+  border-radius: var(--rmd-radius-xs);
+  padding: 4px 6px;
+  background: var(--rmd-surface);
+}
+
+/* ── Lane stack ── */
+.rmd-patient-detail .se-lane-stack {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.rmd-patient-detail .se-lane-stack-plot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--se-lane-gap);
+  touch-action: pan-y;
+  cursor: crosshair;
+  /* Drag-to-zoom surface: a pointer drag must never trigger native
+     text selection (of lane labels/values) or an image/text drag. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+.rmd-patient-detail .se-anchor-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 2px dashed var(--rmd-blue);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.rmd-patient-detail .se-drag-rect {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(37, 99, 235, .12);
+  border-left: 1px solid var(--rmd-blue);
+  border-right: 1px solid var(--rmd-blue);
+  pointer-events: none;
+  z-index: 6;
+}
+
+.rmd-patient-detail .se-shared-axis {
+  position: relative;
+  height: 20px;
+  margin-top: 4px;
+  margin-left: var(--se-axis-label-width);
+  flex: 0 0 auto;
+}
+
+.rmd-patient-detail .se-shared-axis-tick {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: var(--rmd-text3);
+  font-family: var(--rmd-mono);
+  white-space: nowrap;
+}
+
+/* ── One lane ── */
+.rmd-patient-detail .se-lane {
+  background: var(--rmd-surface2);
+  border: 1px solid var(--rmd-border);
+  border-radius: var(--rmd-radius-sm);
+  padding: 6px 8px 4px;
+  flex: 0 0 auto;
+}
+
+.rmd-patient-detail .se-lane-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.rmd-patient-detail .se-lane-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rmd-patient-detail .se-lane-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--rmd-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rmd-patient-detail .se-lane-badge {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--rmd-text3);
+  white-space: nowrap;
+}
+
+.rmd-patient-detail .se-lane-unit {
+  font-size: 10px;
+  color: var(--rmd-text3);
+  white-space: nowrap;
+}
+
+.rmd-patient-detail .se-lane-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.rmd-patient-detail .se-lane-latest {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--rmd-text);
+  font-family: var(--rmd-mono);
+}
+
+.rmd-patient-detail .se-lane-range {
+  font-size: 10px;
+  color: var(--rmd-text3);
+  font-family: var(--rmd-mono);
+  white-space: nowrap;
+}
+
+.rmd-patient-detail .se-lane-remove {
+  width: 18px;
+  height: 18px;
+  line-height: 16px;
+  border-radius: 999px;
+  border: 1px solid var(--rmd-border2);
+  background: var(--rmd-surface);
+  color: var(--rmd-text3);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.rmd-patient-detail .se-lane-remove:hover {
+  color: var(--rmd-critical);
+  border-color: var(--rmd-critical);
+}
+
+.rmd-patient-detail .se-lane-sparse-note {
+  font-size: 10px;
+  color: var(--rmd-text3);
+  margin-bottom: 3px;
+}
+
+.rmd-patient-detail .se-lane-body {
+  display: flex;
+  align-items: stretch;
+  height: var(--se-lane-height);
+}
+
+.rmd-patient-detail .se-lane-axis {
+  width: var(--se-axis-label-width);
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 4px 6px 4px 0;
+}
+
+.rmd-patient-detail .se-lane-axis-max,
+.rmd-patient-detail .se-lane-axis-min {
+  font-size: 9px;
+  color: var(--rmd-text3);
+  font-family: var(--rmd-mono);
+  white-space: nowrap;
+}
+
+.rmd-patient-detail .se-lane-svg {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: block;
+}
+
+.rmd-patient-detail .se-grid-line {
+  stroke: rgba(15, 23, 42, .07);
+  stroke-width: 1;
+}
+
+.rmd-patient-detail .se-lane-envelope {
+  fill: var(--rmd-blue);
+  opacity: .12;
+  stroke: none;
+}
+
+.rmd-patient-detail .se-lane-line {
+  stroke: var(--rmd-blue);
+  stroke-width: 2;
+}
+
+.rmd-patient-detail .se-lane-point {
+  fill: var(--rmd-blue);
+}
+
+.rmd-patient-detail .se-lane-empty-text {
+  fill: var(--rmd-text3);
+  font-size: 9px;
+}
+
+/* ── Symptom observation markers ── */
+.rmd-patient-detail .se-marker-normal {
+  fill: var(--rmd-stable);
+  stroke: var(--rmd-surface);
+  stroke-width: 1;
+}
+
+.rmd-patient-detail .se-marker-elevated {
+  fill: var(--rmd-critical);
+  stroke: var(--rmd-surface);
+  stroke-width: 1;
+}
+
+.rmd-patient-detail .se-symptom-marker {
+  cursor: pointer;
+}
+
+.rmd-patient-detail .se-symptom-marker:focus-visible {
+  outline: none;
+}
+
+.rmd-patient-detail .se-symptom-marker:focus-visible .se-marker-normal,
+.rmd-patient-detail .se-symptom-marker:focus-visible .se-marker-elevated {
+  stroke: var(--rmd-blue);
+  stroke-width: 2;
+}
+
+.rmd-patient-detail .se-anchor-ring {
+  stroke: var(--rmd-blue);
+  stroke-width: 2;
+}
+
+/* ── Elevated symptom period bands ── */
+.rmd-patient-detail .se-elevated-band {
+  fill: rgba(226, 75, 74, .12);
+  stroke: rgba(226, 75, 74, .3);
+  stroke-width: 1;
+}
+
+.rmd-patient-detail .se-elevated-band.open {
+  fill: rgba(226, 75, 74, .18);
+}
+
+/* ── Consolidated tooltip ── */
+.rmd-patient-detail .se-tooltip {
+  min-width: 200px;
+  max-width: 280px;
+}
+
+.rmd-patient-detail .se-tooltip-row + .se-tooltip-row {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rmd-border);
+}
+
+.rmd-patient-detail .se-tooltip-subline {
+  font-size: 10px;
+  color: var(--rmd-text3);
+  margin-top: 1px;
+}
+
+.rmd-patient-detail .se-tooltip-symptom {
+  color: var(--rmd-high);
+  font-weight: 600;
+}
+
+@media (max-width: 1100px) {
+  .rmd-patient-detail .se-lane-stack {
+    max-height: 60vh;
+  }
+}

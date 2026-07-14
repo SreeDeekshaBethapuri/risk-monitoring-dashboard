@@ -1,0 +1,695 @@
+<!--
+  Historical design reference only — predates the current
+  implementation and is NOT wired into the production app. The
+  disabled "Symptoms coming soon" / "Fitbit coming soon" buttons below
+  reflect the original VitalStream-only starting point of this
+  feature; the current Patient Detail → Signals tab (Signal Explorer,
+  see frontend/components/signal-explorer/) supports mixed-source
+  VitalStream + Fitbit + Symptoms + Behavioral selection. See
+  docs/signal_explorer.md for the current implementation.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Patient Detail - Signals Tab Mock</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --border: #dbe2ea;
+      --text: #172033;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --disabled: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .page {
+      padding: 24px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .header {
+      margin-bottom: 18px;
+    }
+
+    .eyebrow {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      letter-spacing: -0.03em;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-top: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab {
+      padding: 10px 14px;
+      font-size: 14px;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+    }
+
+    .tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+      font-weight: 650;
+    }
+
+    .signals-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 18px;
+      margin-top: 18px;
+      align-items: stretch;
+    }
+
+    .main-panel,
+    .side-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.04);
+    }
+
+    .main-panel {
+      min-height: 620px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .source-pill {
+      border: 1px solid var(--border);
+      background: white;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .source-pill.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: #bfdbfe;
+      font-weight: 650;
+    }
+
+    .source-pill.disabled {
+      color: #94a3b8;
+      background: #f8fafc;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .control-group label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    select,
+    button {
+      border: 1px solid var(--border);
+      background: white;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .graph-header {
+      padding: 18px 20px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .graph-title {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .graph-subtitle {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .selected-count {
+      font-size: 12px;
+      color: var(--muted);
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 10px;
+      white-space: nowrap;
+    }
+
+    .graph-area {
+      flex: 1;
+      padding: 20px;
+      position: relative;
+    }
+
+    .empty-state {
+      height: 100%;
+      min-height: 420px;
+      border: 1px dashed #cbd5e1;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      background:
+        linear-gradient(to right, rgba(203, 213, 225, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(203, 213, 225, 0.25) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    .empty-state h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .empty-state p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      max-width: 420px;
+      line-height: 1.45;
+    }
+
+    svg {
+      width: 100%;
+      height: 430px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background:
+        linear-gradient(to right, rgba(203, 213, 225, 0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(203, 213, 225, 0.35) 1px, transparent 1px);
+      background-size: 64px 64px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 9px;
+    }
+
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .side-panel {
+      max-height: 620px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .side-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .side-header h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .side-header p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .metric-list {
+      overflow: auto;
+      padding: 12px;
+    }
+
+    .metric-section {
+      margin-bottom: 16px;
+    }
+
+    .metric-section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 750;
+      margin: 8px 4px;
+    }
+
+    .metric-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 8px;
+      border-radius: 12px;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+
+    .metric-row:hover {
+      background: #f8fafc;
+    }
+
+    .metric-row.selected {
+      background: var(--accent-soft);
+      border-color: #bfdbfe;
+    }
+
+    .metric-left {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .metric-left input {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+    }
+
+    .metric-name {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .metric-key {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .metric-unit {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .side-footer {
+      border-top: 1px solid var(--border);
+      padding: 12px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .clear-btn {
+      width: 100%;
+    }
+
+    .hint {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    @media (max-width: 980px) {
+      .signals-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .side-panel {
+        max-height: none;
+      }
+
+      .control-group {
+        margin-left: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="header">
+      <div class="eyebrow">Patient Detail</div>
+      <h1>Patient 1024</h1>
+
+      <nav class="tabs">
+        <div class="tab">Overview</div>
+        <div class="tab active">Signals</div>
+        <div class="tab">Comments</div>
+      </nav>
+    </section>
+
+    <section class="signals-shell">
+      <div class="main-panel">
+        <div class="controls">
+          <button class="source-pill active">VitalStream</button>
+          <button class="source-pill disabled" disabled>Symptoms coming soon</button>
+          <button class="source-pill disabled" disabled>Fitbit coming soon</button>
+
+          <div class="control-group">
+            <label for="window">Window</label>
+            <select id="window">
+              <option>24h</option>
+              <option>48h</option>
+              <option>72h</option>
+              <option>7d</option>
+              <option>14d</option>
+              <option>Complete</option>
+            </select>
+
+            <label for="aggregation">Aggregation</label>
+            <select id="aggregation">
+              <option>Raw</option>
+              <option>5 min</option>
+              <option>20 min</option>
+              <option>Hourly</option>
+              <option>Daily</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="graph-header">
+          <div>
+            <h2 class="graph-title" id="graphTitle">VitalStream Signals</h2>
+            <div class="graph-subtitle" id="graphSubtitle">
+              Select signals from the right panel to explore raw or aggregated telemetry.
+            </div>
+          </div>
+          <div class="selected-count" id="selectedCount">0 selected</div>
+        </div>
+
+        <div class="graph-area" id="graphArea">
+          <div class="empty-state">
+            <div>
+              <h2>Select a signal to observe</h2>
+              <p>
+                Choose one or more VitalStream signals from the panel to view this patient’s raw
+                or aggregated telemetry over the selected time window.
+              </p>
+              <div class="hint">MVP limit: compare up to 4 signals at once.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side-panel">
+        <div class="side-header">
+          <h3>VitalStream signals</h3>
+          <p>Select signals to plot in the main exploration graph.</p>
+        </div>
+
+        <div class="metric-list" id="metricList"></div>
+
+        <div class="side-footer">
+          <button class="clear-btn" id="clearBtn">Clear selection</button>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    const MAX_SELECTED = 4;
+
+    const metricGroups = [
+      {
+        title: "Core vitals",
+        metrics: [
+          { key: "hr", label: "Heart Rate", unit: "bpm" },
+          { key: "sys", label: "Systolic BP", unit: "mmHg" },
+          { key: "dia", label: "Diastolic BP", unit: "mmHg" },
+          { key: "map", label: "MAP", unit: "mmHg" },
+          { key: "resp", label: "Respiratory Rate", unit: "breaths/min" },
+          { key: "co", label: "CO", unit: "" }
+        ]
+      },
+      {
+        title: "Advanced hemodynamics",
+        metrics: [
+          { key: "bv", label: "BV", unit: "" },
+          { key: "ibi", label: "Interbeat Interval", unit: "ms" },
+          { key: "lvet", label: "LVET", unit: "ms" },
+          { key: "sv", label: "Stroke Volume", unit: "" },
+          { key: "ci", label: "Cardiac Index", unit: "" },
+          { key: "svi", label: "Stroke Volume Index", unit: "" },
+          { key: "as", label: "AS", unit: "" }
+        ]
+      }
+    ];
+
+    const sampleSeries = {
+      hr: [56, 58, 61, 59, 63, 67, 64, 60, 62],
+      sys: [122, 125, 127, 121, 118, 124, 129, 126, 123],
+      dia: [61, 63, 65, 62, 60, 64, 66, 65, 61],
+      map: [79, 82, 84, 80, 78, 83, 86, 85, 80],
+      resp: [16, 17, 16, 18, 19, 18, 17, 16, 18],
+      co: [56, 55, 57, 58, 56, 59, 61, 60, 58],
+      bv: [0, 0, 1, 0, 0, 1, 0, 0, 0],
+      ibi: [1056, 1032, 998, 1010, 960, 930, 950, 990, 970],
+      lvet: [0, 0, 0, 0, 1, 0, 0, 1, 0],
+      sv: [98, 99, 101, 100, 103, 104, 102, 101, 100],
+      ci: [0, 0, 0.1, 0, 0.2, 0.1, 0, 0.1, 0],
+      svi: [0, 0, 1, 1, 0, 1, 2, 1, 0],
+      as: [0, 0, 0, 1, 0, 0, 1, 0, 0]
+    };
+
+    const colors = ["#2563eb", "#16a34a", "#dc2626", "#9333ea"];
+    let selected = [];
+
+    const metricListEl = document.getElementById("metricList");
+    const graphAreaEl = document.getElementById("graphArea");
+    const graphTitleEl = document.getElementById("graphTitle");
+    const graphSubtitleEl = document.getElementById("graphSubtitle");
+    const selectedCountEl = document.getElementById("selectedCount");
+    const clearBtn = document.getElementById("clearBtn");
+
+    function getMetricMeta(key) {
+      return metricGroups.flatMap(group => group.metrics).find(metric => metric.key === key);
+    }
+
+    function renderMetricList() {
+      metricListEl.innerHTML = "";
+
+      metricGroups.forEach(group => {
+        const section = document.createElement("div");
+        section.className = "metric-section";
+
+        const title = document.createElement("div");
+        title.className = "metric-section-title";
+        title.textContent = group.title;
+        section.appendChild(title);
+
+        group.metrics.forEach(metric => {
+          const row = document.createElement("label");
+          row.className = "metric-row";
+          if (selected.includes(metric.key)) row.classList.add("selected");
+
+          const left = document.createElement("div");
+          left.className = "metric-left";
+
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.checked = selected.includes(metric.key);
+          checkbox.addEventListener("change", event => {
+            event.preventDefault();
+            toggleMetric(metric.key);
+          });
+
+          const text = document.createElement("div");
+          text.innerHTML = `
+            <div class="metric-name">${metric.label}</div>
+            <div class="metric-key">${metric.key}</div>
+          `;
+
+          const unit = document.createElement("div");
+          unit.className = "metric-unit";
+          unit.textContent = metric.unit;
+
+          left.appendChild(checkbox);
+          left.appendChild(text);
+          row.appendChild(left);
+          row.appendChild(unit);
+
+          row.addEventListener("click", event => {
+            event.preventDefault();
+            toggleMetric(metric.key);
+          });
+
+          section.appendChild(row);
+        });
+
+        metricListEl.appendChild(section);
+      });
+    }
+
+    function toggleMetric(key) {
+      if (selected.includes(key)) {
+        selected = selected.filter(item => item !== key);
+      } else {
+        if (selected.length >= MAX_SELECTED) {
+          alert("You can compare up to 4 signals at once. Remove one signal to add another.");
+          return;
+        }
+        selected = [...selected, key];
+      }
+
+      renderMetricList();
+      renderGraph();
+    }
+
+    function normalize(values) {
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      if (max === min) return values.map(() => 0.5);
+      return values.map(value => (value - min) / (max - min));
+    }
+
+    function makePath(values, width, height, padding) {
+      const normalized = normalize(values);
+      return normalized.map((value, index) => {
+        const x = padding + (index * (width - padding * 2)) / (values.length - 1);
+        const y = height - padding - value * (height - padding * 2);
+        return `${index === 0 ? "M" : "L"} ${x} ${y}`;
+      }).join(" ");
+    }
+
+    function renderGraph() {
+      selectedCountEl.textContent = `${selected.length} selected`;
+
+      if (selected.length === 0) {
+        graphTitleEl.textContent = "VitalStream Signals";
+        graphSubtitleEl.textContent = "Select signals from the right panel to explore raw or aggregated telemetry.";
+
+        graphAreaEl.innerHTML = `
+          <div class="empty-state">
+            <div>
+              <h2>Select a signal to observe</h2>
+              <p>
+                Choose one or more VitalStream signals from the panel to view this patient’s raw
+                or aggregated telemetry over the selected time window.
+              </p>
+              <div class="hint">MVP limit: compare up to 4 signals at once.</div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      graphTitleEl.textContent = selected.length === 1
+        ? getMetricMeta(selected[0]).label
+        : "VitalStream Signals Comparison";
+
+      graphSubtitleEl.textContent = selected.length === 1
+        ? "Showing raw/aggregated signal values for the selected time window."
+        : "Showing normalized trends for comparison. Tooltips should display actual values in the real implementation.";
+
+      const width = 900;
+      const height = 430;
+      const padding = 44;
+
+      const paths = selected.map((key, index) => {
+        const meta = getMetricMeta(key);
+        const path = makePath(sampleSeries[key], width, height, padding);
+        const color = colors[index % colors.length];
+
+        return `
+          <path d="${path}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+          ${sampleSeries[key].map((value, i) => {
+            const norm = normalize(sampleSeries[key])[i];
+            const x = padding + (i * (width - padding * 2)) / (sampleSeries[key].length - 1);
+            const y = height - padding - norm * (height - padding * 2);
+            return `<circle cx="${x}" cy="${y}" r="4" fill="${color}">
+              <title>${meta.label} (${key}): ${value}${meta.unit ? " " + meta.unit : ""}</title>
+            </circle>`;
+          }).join("")}
+        `;
+      }).join("");
+
+      const legend = selected.map((key, index) => {
+        const meta = getMetricMeta(key);
+        const color = colors[index % colors.length];
+        return `
+          <div class="legend-item">
+            <span class="legend-dot" style="background:${color}"></span>
+            ${meta.label}${meta.unit ? ` · ${meta.unit}` : ""}
+          </div>
+        `;
+      }).join("");
+
+      graphAreaEl.innerHTML = `
+        <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="VitalStream signal chart">
+          <line x1="${padding}" y1="${height - padding}" x2="${width - padding}" y2="${height - padding}" stroke="#94a3b8" />
+          <line x1="${padding}" y1="${padding}" x2="${padding}" y2="${height - padding}" stroke="#94a3b8" />
+          <text x="${padding}" y="24" font-size="12" fill="#64748b">Normalized trend</text>
+          <text x="${width - padding - 80}" y="${height - 14}" font-size="12" fill="#64748b">Time</text>
+          ${paths}
+        </svg>
+        <div class="legend">${legend}</div>
+      `;
+    }
+
+    clearBtn.addEventListener("click", () => {
+      selected = [];
+      renderMetricList();
+      renderGraph();
+    });
+
+    renderMetricList();
+    renderGraph();
+  </script>
+</body>
+</html>
